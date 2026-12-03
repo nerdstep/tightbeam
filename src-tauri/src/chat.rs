@@ -1533,7 +1533,10 @@ impl Core {
         match entry.kind {
             Kind::Message { file, .. } => {
                 let at = Ref { author: entry.author, seq: entry.seq };
-                if let Some(msg) = self.db().message(&at)? {
+                // Read first: the log mustn't be locked while the UI is told. With the window
+                // focused, that marks the message as seen.
+                let msg = self.db().message(&at)?;
+                if let Some(msg) = msg {
                     (self.emit)(Event::Message(msg));
                 }
                 if file.is_some() {
@@ -1556,7 +1559,8 @@ impl Core {
 
     /// Tells the UI a message changed, if it's stored here.
     fn updated(&self, at: &Ref) -> Result<()> {
-        if let Some(msg) = self.db().message(at)? {
+        let msg = self.db().message(at)?; // lets go of the log before the UI is told
+        if let Some(msg) = msg {
             (self.emit)(Event::Updated(msg));
         }
         Ok(())

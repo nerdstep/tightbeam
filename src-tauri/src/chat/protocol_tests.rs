@@ -137,6 +137,32 @@ async fn pairs_and_chats() {
     until("bob sees her go", || !bob.status().connected).await;
 }
 
+/// With the window focused, the desktop marks a message as seen while it's being told
+/// about it, so the log can't be locked then.
+#[tokio::test(start_paused = true)]
+async fn a_message_can_be_marked_seen_as_it_arrives() {
+    let world = World::new();
+    let alice = world.start("alice", "Alice").await;
+    let looking = Arc::new(std::sync::OnceLock::<std::sync::Weak<Core>>::new());
+    let bob = looking.clone();
+    let emit: Emit = Arc::new(move |event| {
+        if let (Event::Message(_), Some(bob)) = (event, bob.get().and_then(|b| b.upgrade())) {
+            assert!(bob.db.try_lock().is_ok(), "the log is locked while the UI is told");
+            bob.mark_seen().unwrap();
+        }
+    });
+    let lan = world.lan.clone();
+    let network = |secret| async move { Ok(lan.join(secret)) };
+    let dir = world.root.join("bob");
+    let core = Core::start_on(dir, emit, world.clock.clone(), network).await.unwrap();
+    looking.set(Arc::downgrade(&core)).unwrap();
+    let bob = Peer { core, events: Arc::default() };
+    world.pair(&alice, &bob).await;
+
+    alice.send_message("hi bob", None, None).unwrap();
+    until("alice sees that he saw it", || alice.status().peer_seen == 1).await;
+}
+
 // ---- Pairing -------------------------------------------------------------------------
 
 fn prompts(peer: &Peer) -> usize {
