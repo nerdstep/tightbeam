@@ -12,6 +12,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Tightbeam",
         "visible": false,
         "width": 440,

@@ -1,7 +1,10 @@
-//! Desktop integration: the tray icon, hiding instead of quitting when the window
-//! closes, the unread count (title, tray tooltip, Dock badge / taskbar dot),
-//! notifications, nudges, and when messages count as seen. Lives in Rust so it keeps
-//! working while the window is hidden.
+//! Desktop integration: the tray icon, the window it opens, the unread count (title, tray
+//! tooltip, Dock badge / taskbar dot), notifications, nudges, and when messages count as
+//! seen. Lives in Rust so it keeps working while there's no window.
+//!
+//! Closing the window destroys it, which frees the webview's memory, and opening it builds
+//! a new one. With a draft in it, closing only hides it, so the draft isn't lost. Either
+//! way, no window to look at means nobody's looking.
 
 use std::{
     sync::{
@@ -12,9 +15,10 @@ use std::{
 };
 
 use tauri::{
-    AppHandle, Manager, UserAttentionType, WebviewWindow,
+    AppHandle, Manager, UserAttentionType, WebviewWindow, WebviewWindowBuilder,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    webview::PageLoadEvent,
 };
 use tauri_plugin_notification::NotificationExt;
 
@@ -31,6 +35,10 @@ pub struct Desktop {
     unread: AtomicU32,
     notifications: AtomicBool,
     last_notified: Mutex<Option<Instant>>,
+    /// The message box holds a draft, which would be lost with the window.
+    draft: AtomicBool,
+    /// Held while opening the window, so two quick clicks don't build two.
+    opening: Mutex<()>,
 }
 
 impl Desktop {
@@ -39,6 +47,8 @@ impl Desktop {
             unread: AtomicU32::new(0),
             notifications: AtomicBool::new(true),
             last_notified: Mutex::new(None),
+            draft: AtomicBool::new(false),
+            opening: Mutex::new(()),
         }
     }
 
@@ -49,14 +59,51 @@ impl Desktop {
     pub fn set_notifications(&self, on: bool) {
         self.notifications.store(on, Ordering::Relaxed);
     }
+
+    pub fn has_draft(&self) -> bool {
+        self.draft.load(Ordering::Relaxed)
+    }
+
+    pub fn set_draft(&self, on: bool) {
+        self.draft.store(on, Ordering::Relaxed);
+    }
 }
 
+/// Opens the window, building it if it was closed, or brings it to the front.
 pub fn show_main(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    let app = app.clone();
+    // On its own thread: on Windows, building a window inside an event handler deadlocks.
+    std::thread::spawn(move || {
+        let Some(desktop) = app.try_state::<Desktop>() else { return };
+        let _opening = desktop.opening.lock().unwrap();
+        let window = match app.get_webview_window(MAIN_WINDOW) {
+            Some(window) => window,
+            None => match build_main(&app) {
+                Ok(window) => window,
+                Err(e) => return eprintln!("opening the window failed: {e}"),
+            },
+        };
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
-    }
+        show_unread(&app);
+    });
+}
+
+/// Builds the window from tauri.conf.json, where `"create": false` leaves it to us. It
+/// starts hidden, so window-state can put it back in its place before it shows.
+fn build_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    let windows = &app.config().app.windows;
+    let config = windows.iter().find(|w| w.label == MAIN_WINDOW);
+    WebviewWindowBuilder::from_config(app, config.ok_or(tauri::Error::WindowNotFound)?)?
+        // Windows can drop a dot set before the new taskbar button is there. By the time
+        // the page has loaded, it is.
+        .on_page_load(|window, page| {
+            if page.event() == PageLoadEvent::Finished {
+                show_unread(window.app_handle());
+            }
+        })
+        .build()
 }
 
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
@@ -91,22 +138,19 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
 
 /// Called for every message the engine reports, ours included.
 pub fn on_message(app: &AppHandle, message: &Message) {
-    let (Some(core), Some(desktop), Some(window)) = (
-        app.try_state::<Arc<Core>>(),
-        app.try_state::<Desktop>(),
-        app.get_webview_window(MAIN_WINDOW),
-    ) else {
+    let (Some(core), Some(desktop)) = (app.try_state::<Arc<Core>>(), app.try_state::<Desktop>())
+    else {
         return;
     };
     if message.author == core.id() {
         return;
     }
-    if looking(&window) {
+    if app.get_webview_window(MAIN_WINDOW).is_some_and(|w| looking(&w)) {
         let _ = core.mark_seen();
         return;
     }
-    let unread = desktop.unread.fetch_add(1, Ordering::Relaxed) + 1;
-    show_unread(app, &window, unread);
+    desktop.unread.fetch_add(1, Ordering::Relaxed);
+    show_unread(app);
     if desktop.notifications() && !core.dnd() && !recently_notified(&desktop) {
         // A vanishing message's text would outlive it in the notification center. The
         // rest follows how the UI words a message (`ui/src/reading.ts`).
@@ -132,22 +176,22 @@ pub fn on_message(app: &AppHandle, message: &Message) {
 /// this flashes the taskbar or Dock icon if it's behind other windows. From the tray,
 /// a notification with a sound instead.
 pub fn on_nudge(app: &AppHandle) {
-    let (Some(core), Some(desktop), Some(window)) = (
-        app.try_state::<Arc<Core>>(),
-        app.try_state::<Desktop>(),
-        app.get_webview_window(MAIN_WINDOW),
-    ) else {
+    let (Some(core), Some(desktop)) = (app.try_state::<Arc<Core>>(), app.try_state::<Desktop>())
+    else {
         return;
     };
     if core.dnd() {
         return; // the peer's side refuses nudges, but an older build may still send one
     }
-    if !window.is_visible().unwrap_or(false) {
-        if desktop.notifications() {
+    let window = app.get_webview_window(MAIN_WINDOW);
+    match window.filter(|w| w.is_visible().unwrap_or(false)) {
+        None if desktop.notifications() => {
             notify(app, &title(core.peer_name(), "Tightbeam"), "Nudged you", true);
         }
-    } else if !looking(&window) {
-        let _ = window.request_user_attention(Some(UserAttentionType::Informational));
+        Some(window) if !looking(&window) => {
+            let _ = window.request_user_attention(Some(UserAttentionType::Informational));
+        }
+        _ => {}
     }
 }
 
@@ -162,32 +206,55 @@ pub fn on_focused(app: &AppHandle) {
         let _ = core.mark_seen();
     }
     let Some(desktop) = app.try_state::<Desktop>() else { return };
-    if desktop.unread.swap(0, Ordering::Relaxed) != 0
-        && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-    {
-        show_unread(app, &window, 0);
+    if desktop.unread.swap(0, Ordering::Relaxed) != 0 {
+        show_unread(app);
     }
 }
 
-fn show_unread(app: &AppHandle, window: &WebviewWindow, unread: u32) {
+/// Puts the unread count everywhere it shows. Without a window that's the tray and the
+/// Dock; the window gets it when it's built.
+fn show_unread(app: &AppHandle) {
+    let handle = app.clone();
+    // All on one thread, each reading the count when it runs, so a stale one never sticks.
+    let _ = app.run_on_main_thread(move || apply_unread(&handle));
+}
+
+fn apply_unread(app: &AppHandle) {
+    let Some(desktop) = app.try_state::<Desktop>() else { return };
+    let unread = desktop.unread.load(Ordering::Relaxed);
     let (title, tooltip) = if unread == 0 {
         ("Tightbeam".to_string(), "Tightbeam".to_string())
     } else {
         (format!("Tightbeam ({unread})"), format!("Tightbeam — {unread} unread"))
     };
-    let _ = window.set_title(&title);
-    // The tray icon gets a dot too: with the window hidden there's no taskbar button.
+    // The tray icon gets a dot too: with the window closed there's no taskbar button.
     if let Some(tray) = app.tray_by_id(TRAY) {
         let _ = tray.set_tooltip(Some(tooltip));
         if let Some(icon) = app.default_window_icon() {
             let _ = tray.set_icon(Some(if unread > 0 { with_dot(icon) } else { icon.clone() }));
         }
     }
-    // Windows has no badge count; a dot over the taskbar icon instead.
-    #[cfg(target_os = "windows")]
-    let _ = window.set_overlay_icon((unread > 0).then(unread_dot));
-    #[cfg(not(target_os = "windows"))]
-    let _ = window.set_badge_count((unread > 0).then_some(i64::from(unread)));
+    #[cfg(target_os = "macos")]
+    set_dock_badge(unread);
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.set_title(&title);
+        // Windows has no badge count; a dot over the taskbar icon instead.
+        #[cfg(target_os = "windows")]
+        let _ = window.set_overlay_icon((unread > 0).then(unread_dot));
+    }
+}
+
+/// The count on the Dock icon. Straight from AppKit, because Tauri only offers it on a
+/// window, and the Dock icon is there without one.
+#[cfg(target_os = "macos")]
+fn set_dock_badge(unread: u32) {
+    use objc2::MainThreadMarker;
+    use objc2_app_kit::NSApplication;
+    use objc2_foundation::NSString;
+
+    let Some(main_thread) = MainThreadMarker::new() else { return };
+    let label = (unread > 0).then(|| NSString::from_str(&unread.to_string()));
+    NSApplication::sharedApplication(main_thread).dockTile().setBadgeLabel(label.as_deref());
 }
 
 /// True if a message notification went out moments ago; otherwise records one now.

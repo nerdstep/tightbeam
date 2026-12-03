@@ -468,7 +468,13 @@ fn set_start_at_login(app: tauri::AppHandle, on: bool) -> Result<(), String> {
     if on { autolaunch.enable() } else { autolaunch.disable() }.map_err(err)
 }
 
-/// Quits for real (closing the window only hides it). The engine shuts down on exit.
+/// Whether the message box holds a draft. While it does, closing the window only hides it.
+#[tauri::command]
+fn set_draft(desktop: State<Desktop>, on: bool) {
+    desktop.set_draft(on);
+}
+
+/// Quits for real (closing the window doesn't). The engine shuts down on exit.
 #[tauri::command]
 fn quit(app: tauri::AppHandle) {
     app.exit(0);
@@ -545,17 +551,18 @@ pub fn run() {
             updates::start(app.handle());
 
             desktop::setup_tray(app.handle())?;
-            // The window starts hidden (tauri.conf.json); show it unless we were started
-            // at login, in which case we stay in the tray.
+            // Started at login, we stay in the tray, without a window until it's opened.
             if !std::env::args().any(|a| a == MINIMIZED_ARG) {
                 desktop::show_main(app.handle());
             }
             Ok(())
         })
         .on_window_event(|window, event| match event {
-            // Closing the window hides it; the app keeps running in the tray so messages
-            // still arrive. Quit from the tray (or Cmd+Q on macOS).
-            WindowEvent::CloseRequested { api, .. } if window.label() == MAIN_WINDOW => {
+            // Closing the window destroys it, which frees the webview's memory. With a
+            // draft in it, it's only hidden.
+            WindowEvent::CloseRequested { api, .. }
+                if window.label() == MAIN_WINDOW && window.state::<Desktop>().has_draft() =>
+            {
                 api.prevent_close();
                 let _ = window.hide();
             }
@@ -599,13 +606,18 @@ pub fn run() {
             check_for_updates,
             get_update,
             install_update,
+            set_draft,
             quit,
             open_link,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Tightbeam")
         .run(|app, event| match event {
-            // macOS: clicking the Dock icon while the window is hidden.
+            // The last window closed. The app keeps running in the tray so messages still
+            // arrive. Quitting (the tray, the settings menu) and restarting into an update
+            // come with a code; Cmd+Q on macOS goes straight to `Exit`.
+            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+            // macOS: clicking the Dock icon while the window is closed.
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => desktop::show_main(app),
             RunEvent::Exit => {

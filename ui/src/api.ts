@@ -263,7 +263,9 @@ export const api = {
   getPrefs: () => invoke<Prefs>('get_prefs'),
   setNotifications: (on: boolean) => invoke<void>('set_notifications', { on }),
   setStartAtLogin: (on: boolean) => invoke<void>('set_start_at_login', { on }),
-  /** Quits the app. Closing the window only hides it to the tray. */
+  /** Whether the message box holds a draft. While it does, closing the window only hides it. */
+  setDraft: (on: boolean) => invoke<void>('set_draft', { on }),
+  /** Quits the app. Closing the window leaves it running in the tray. */
   quit: () => invoke<void>('quit'),
   /** Opens an http(s) or mailto link outside the app. */
   openLink: (url: string) => invoke<void>('open_link', { url }),

@@ -13,6 +13,7 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 - A reply quoting a vanishing message shows "Message vanished" as soon as it vanishes, instead of "Deleted message" until the app restarts.
 - A problem with what you're sending, like a file that's too big or a message that didn't go, shows just above the message box instead of at the top of the window.
 - Tightbeam no longer freezes when a message arrives while you're looking at its window.
+- Tightbeam uses far less memory while its window is closed. Closing the window now frees the memory it used, and opening it from the tray or the Dock builds it again. If there's something in the message box you haven't sent, it's still there when you open the window again.
 
 ## 0.7.0 — 2026-11-24
 

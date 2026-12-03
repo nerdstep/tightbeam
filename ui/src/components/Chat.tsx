@@ -732,23 +732,35 @@ function Composer() {
   const textRef = useRef<HTMLTextAreaElement>(null)
   const typingSentRef = useRef(0)
   const { scrollToEnd } = useMessageScroller()
-  const { replyingTo, editing, peerName, myId, myName, people, away, dndUntil, staged, hint } =
-    useSelector(
-      store,
-      (s) => ({
-        hint: s.hint,
-        replyingTo: s.replyingTo,
-        editing: s.editing,
-        peerName: s.status?.peer?.name || 'them',
-        myId: s.status?.me.id ?? '',
-        myName: s.status?.me.name || 'You',
-        people: peopleKey(s.status?.people),
-        away: s.status?.away ? (s.status.away.note ?? '') : null,
-        dndUntil: s.status?.dnd_until ?? null,
-        staged: s.staged.length,
-      }),
-      { compare: shallow },
-    )
+  const {
+    replyingTo,
+    editing,
+    peerName,
+    myId,
+    myName,
+    people,
+    away,
+    dndUntil,
+    staged,
+    staging,
+    hint,
+  } = useSelector(
+    store,
+    (s) => ({
+      hint: s.hint,
+      replyingTo: s.replyingTo,
+      editing: s.editing,
+      peerName: s.status?.peer?.name || 'them',
+      myId: s.status?.me.id ?? '',
+      myName: s.status?.me.name || 'You',
+      people: peopleKey(s.status?.people),
+      away: s.status?.away ? (s.status.away.note ?? '') : null,
+      dndUntil: s.status?.dnd_until ?? null,
+      staged: s.staged.length,
+      staging: s.staging > 0,
+    }),
+    { compare: shallow },
+  )
   const dnd = useUntil(dndUntil)
   // Replying to someone I was paired with before names them, not whoever's paired now.
   const nameOf = useMemo(() => namer(people, myId, peerName), [people, myId, peerName])
@@ -762,6 +774,11 @@ function Composer() {
 
   // A hint is about this message box; it doesn't outlive it.
   useEffect(() => () => setHint(null), [])
+
+  // Closing the window throws this page away, unless Rust knows there's a draft in it.
+  const hasDraft = !!text.trim() || !!editing || staged > 0 || staging
+  useEffect(() => void api.setDraft(hasDraft).catch(() => {}), [hasDraft])
+  useEffect(() => () => void api.setDraft(false).catch(() => {}), [])
 
   // Choosing Reply on a message: start typing straight away.
   useEffect(() => {

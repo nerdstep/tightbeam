@@ -23,7 +23,7 @@ Windows and macOS. Rust + [Tauri](https://tauri.app) for the app, [iroh](https:/
 
 **Search:** the magnifier in the header, Ctrl+F (Cmd+F on macOS), or `/search words`. Each word matches words that start with it, ignoring case and accents, and a message must match them all. Matches are listed newest first; picking one scrolls to it, loading older history if needed. The index (SQLite FTS5) holds each message's current text, so edits are found by their new text and deleted or cleared messages aren't found at all.
 
-**In the background:** closing the window hides it. Tightbeam keeps running in the tray (menu bar on macOS) so messages still arrive, with notifications and an unread count. Quit from the gear menu or the tray icon, or with Cmd+Q on macOS. Opening Tightbeam again brings back the running window. Settings (the gear in the header) toggle notifications and start-at-login, which starts it in the tray.
+**In the background:** closing the window frees the memory it used, and opening it again builds a new one. If there's a draft in the message box (text, an edit or files not sent yet), closing only hides the window, so the draft is still there. Either way, Tightbeam keeps running in the tray (menu bar on macOS) so messages still arrive, with notifications and an unread count. Quit from the gear menu or the tray icon, or with Cmd+Q on macOS. Opening Tightbeam again brings back the window of the one that's running. Settings (the gear in the header) toggle notifications and start-at-login, which starts it in the tray.
 
 **Updates:** Tightbeam checks GitHub Releases for a new version 30 seconds after it starts, then every 6 hours. It downloads the update in the background and checks the update's signature against the public key in `tauri.conf.json`. A bar then offers to restart into it. Settings has "Check for updates", and "Automatic updates" to turn the checks off. Development and test builds never check.
 
@@ -48,7 +48,7 @@ src-tauri/src/entry.rs    log entries: each kind, its wire form, admission of a 
 src-tauri/src/db.rs       SQLite storage and history paging
 src-tauri/src/files.rs    the file store: files in the data folder, what's kept, what may open
 src-tauri/src/lib.rs      Tauri commands and events
-src-tauri/src/desktop.rs  tray, unread count, notifications
+src-tauri/src/desktop.rs  tray, opening the window, unread count, notifications
 src-tauri/src/updates.rs  automatic updates
 src-tauri/tests/          two real engines on the real network; paging through 50,000 messages
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history
