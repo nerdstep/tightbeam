@@ -20,7 +20,7 @@ Previously the whole history loaded at startup and every bubble re-rendered on e
 
 ## 1. Daily use
 
-- [x] **Keep running in the background.** Closing the window hides it to the tray (Windows) or menu bar (macOS), with Open and Quit items. Add an optional "start at login" (`tauri-plugin-autostart`).
+- [x] **Keep running in the background.** Closing the window leaves the app in the tray (Windows) or menu bar (macOS), with Open and Quit items, and frees the webview's memory. Add an optional "start at login" (`tauri-plugin-autostart`).
 - [x] **Notifications.** Show a system notification for a new message when the window isn't focused (`tauri-plugin-notification`), with a setting to turn it off.
 - [x] **Unread count.** Shown in the window title, tray tooltip and tray icon (a dot), plus the Dock badge on macOS or a taskbar dot on Windows. Cleared when the window is focused.
 - [x] **Remember window size and position** (`tauri-plugin-window-state`).

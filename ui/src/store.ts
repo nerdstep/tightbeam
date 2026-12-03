@@ -71,6 +71,8 @@ interface State {
   jump: { at: Ref; n: number } | null
   /** Files waiting in the message box to be sent. */
   staged: Staged[]
+  /** How many times files are being picked or read right now, about to be staged. */
+  staging: number
   /** Files on their way, to or from here, by hash: how far along, 0 to 1. */
   transfers: Record<string, number>
   /** The picture shown full size. */
@@ -92,6 +94,7 @@ export const store = createStore<State>({
   search: null,
   jump: null,
   staged: [],
+  staging: 0,
   transfers: {},
   viewing: null,
 })
@@ -140,7 +143,7 @@ export async function stageFiles(files: File[]) {
       : `${left.name || 'That file'} is empty.`
   }
   setHint(note)
-  addStaged(await Promise.all(fitting.map(stagePasted)))
+  await whileStaging(async () => addStaged(await Promise.all(fitting.map(stagePasted))))
 }
 
 /** Adds files dropped on the window to the message box. */
@@ -154,11 +157,23 @@ export async function pickFiles() {
 }
 
 async function stageStaged(result: Promise<StagedFiles | undefined>) {
-  const outcome = await result
-  if (!outcome) return // the hint says why
-  const { staged, refused } = outcome
-  setHint(refused.length ? refused.join(' ') : null)
-  addStaged(await Promise.all(staged.map(stageFromDisk)))
+  await whileStaging(async () => {
+    const outcome = await result
+    if (!outcome) return // the hint says why
+    const { staged, refused } = outcome
+    setHint(refused.length ? refused.join(' ') : null)
+    addStaged(await Promise.all(staged.map(stageFromDisk)))
+  })
+}
+
+/** Counts `work` as staging, so closing the window meanwhile doesn't lose the files. */
+async function whileStaging(work: () => Promise<void>) {
+  store.setState((s) => ({ ...s, staging: s.staging + 1 }))
+  try {
+    await work()
+  } finally {
+    store.setState((s) => ({ ...s, staging: s.staging - 1 }))
+  }
 }
 
 function addStaged(ready: Staged[]) {

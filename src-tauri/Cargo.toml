@@ -36,6 +36,17 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Input_KeyboardAndMouse",
 ] }
 
+# The Dock badge. The same versions Tauri uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSApplication",
+    "NSDockTile",
+    "NSResponder",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
+
 [dev-dependencies]
 # Paused time for the protocol tests.
 tokio = { version = "1.54", features = ["full", "test-util"] }

@@ -55,3 +55,7 @@ _Avoid_: preview (that's a picture's), excerpt, snippet (that's a search match's
 **Transcript**:
 The messages shown, in display order, as far back as they're loaded. Older ones load as the reader scrolls up, or when a search hit or a reply's quote reaches back to them.
 _Avoid_: chat log, history (for what's shown), feed
+
+**Draft**:
+What's in the message box and not sent yet: text, an edit in progress, or files waiting to go. Closing the window keeps it.
+_Avoid_: unsent message, pending message
