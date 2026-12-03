@@ -23,5 +23,10 @@ updates:
     schedule:
       interval: monthly
     groups:
+      # oxlint runs its type-aware rules through tsrs, so a new rule needs both. Listed
+      # first, because a dependency joins the first group it matches, and without
+      # update-types, because tsrs is a beta.
+      lint:
+        patterns: [oxlint, tsrs]
       bun:
         update-types: [minor, patch]
