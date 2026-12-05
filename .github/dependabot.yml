@@ -14,6 +14,11 @@ updates:
     directory: /src-tauri
     schedule:
       interval: monthly
+    # Tauri's crate and its npm packages must share a minor version, or `tauri build`
+    # refuses to run, and Dependabot updates them separately. Move those by hand.
+    ignore:
+      - dependency-name: tauri
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       cargo:
         update-types: [minor, patch]
@@ -22,6 +27,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Tauri's crate and its npm packages must share a minor version, or `tauri build`
+    # refuses to run, and Dependabot updates them separately. Move those by hand.
+    ignore:
+      - dependency-name: "@tauri-apps/*"
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       # oxlint runs its type-aware rules through tsrs, so a new rule needs both. Listed
       # first, because a dependency joins the first group it matches, and without
