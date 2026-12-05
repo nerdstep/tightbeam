@@ -31,7 +31,7 @@ tauri-plugin-updater = "2.14.1"
 tauri-plugin-dialog = "2.8.4"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_System_SystemInformation",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }
