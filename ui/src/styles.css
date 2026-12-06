@@ -1,11 +1,4 @@
 @import "tailwindcss";
 @import "@nerdstep/medina/theme.css";
 
-/* Tightbeam's accent is teal, in place of the theme's orange. `primary` is also the color of
-   your own bubbles. */
-:root {
-  --primary: light-dark(#1f6f8b, #2b7a96);
-  --primary-foreground: light-dark(#ffffff, #f4fbff);
-  --accent: light-dark(#e4eff3, #1f2645);
-  --ring: light-dark(#1f6f8b, #7fe3ff);
-}
+/* The theme's teal accent started here. `primary` is also the color of your own bubbles. */
