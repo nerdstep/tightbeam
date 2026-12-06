@@ -28,7 +28,14 @@ export function UpdateBar() {
         Tightbeam {update.version} is ready ·{' '}
         <ExternalLink href={RELEASES + update.version}>What’s new</ExternalLink>
       </span>
-      <Button size="sm" variant="secondary" disabled={restarting} onClick={() => void restart()}>
+      <Button
+        size="sm"
+        // The bar's colors swapped, so it stands out on the teal in light and dark. The theme's
+        // ring is teal in light mode, so the focus ring is white here.
+        className="bg-primary-foreground text-primary hover:bg-primary-foreground/90 focus-visible:border-primary focus-visible:ring-primary-foreground/60"
+        disabled={restarting}
+        onClick={() => void restart()}
+      >
         {restarting && <Spinner />}
         {restarting ? 'Restarting…' : 'Restart'}
       </Button>

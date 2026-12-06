@@ -25,7 +25,7 @@ The two peers routinely run different builds, and both keep their history across
 - The theme, the Theme setting, the shared components (`@nerdstep/medina/ui/button`, `@nerdstep/medina/ui/dropdown-menu`) and the TypeScript, oxlint, oxfmt and Vite config come from [Medina](https://github.com/nerdstep/medina), at the tag named in `package.json`. Change them there, then move to the new tag. Tightbeam's own config files hold only what's Tightbeam's: the port, the paths, one lint rule and the lint ignores.
 - `src-tauri/Info.plist` declares the mDNS service and the Local Network reason. Without them, macOS blocks discovery silently.
 - `ui/src/components/ui/` is shadcn's generated code. Local edits there carry a `Tightbeam:` comment; reapply them after `shadcn add` overwrites a file. Components that come from Medina don't get a copy here.
-- Light or dark is the person's Theme choice, a class on `<html>`, not only the system's setting. Use `dark:` classes, or `useIsDark()` from Medina in code; `prefers-color-scheme` alone gets it wrong.
+- Light or dark is the person's Theme choice, a class on `<html>`, not only the system's setting. Use `dark:` classes, or `useIsDark()` from Medina in code; `prefers-color-scheme` alone gets it wrong. The theme's `secondary` is orange: no Tightbeam button uses it.
 - The transcript stays fast because status events (acks, discovery) leave message rows alone: rows are memoized, and components select narrowly from the store.
 - The version lives only in `src-tauri/Cargo.toml`. Releases go through `scripts/release.ps1` (see "Releases" in `README.md`).
 
