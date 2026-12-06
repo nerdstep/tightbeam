@@ -21,7 +21,8 @@ The two peers routinely run different builds, and both keep their history across
 
 - Tauri's sync commands run off the tokio runtime. Spawn async work through `Core`'s runtime handle (`self.rt`).
 - Windows can't send from a LAN address to itself, so same-machine runs use loopback: `scripts/two-windows.ps1`, or `TIGHTBEAM_DATA_DIR` plus `TIGHTBEAM_LOOPBACK=1`.
-- The macOS webview is WebKit (Safari 16.4 and up). CSS newer than that needs a fallback, like `fit()` in `Chat.tsx` and the scrollbar rules in `styles.css`.
+- The macOS webview is WebKit. Tightbeam needs macOS 15.3 or later, which has Safari 18.3 (`minimumSystemVersion` in `tauri.conf.json`; the build targets are the defaults of Medina's Vite preset). CSS newer than that needs a fallback, like `fit()` in `Chat.tsx` and the scrollbar rules in Medina's theme.
+- The theme and the TypeScript, oxlint, oxfmt and Vite config come from [Medina](https://github.com/nerdstep/medina), at the tag named in `package.json`. Change them there, then move to the new tag. Tightbeam's own config files hold only what's Tightbeam's: the teal accent, the port, the paths, one lint rule and the lint ignores.
 - `src-tauri/Info.plist` declares the mDNS service and the Local Network reason. Without them, macOS blocks discovery silently.
 - `ui/src/components/ui/` is shadcn's generated code. Local edits there carry a `Tightbeam:` comment; reapply them after `shadcn add` overwrites a file.
 - The transcript stays fast because status events (acks, discovery) leave message rows alone: rows are memoized, and components select narrowly from the store.

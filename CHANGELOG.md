@@ -4,6 +4,8 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 
 ## Unreleased
 
+- On a Mac, Tightbeam now needs macOS 15.3 or later.
+
 ## 0.8.0 — 2026-12-04
 
 - Replies, quotes and search show /me messages the way the conversation does ("Alex waves"), instead of the raw text. A quote of a deleted message says "Message deleted", as the message itself does.

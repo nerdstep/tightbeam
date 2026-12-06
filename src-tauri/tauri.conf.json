@@ -51,7 +51,7 @@
       "nsis": { "installerHooks": "windows/hooks.nsh" }
     },
     "macOS": {
-      "minimumSystemVersion": "11.0",
+      "minimumSystemVersion": "15.3",
       "signingIdentity": "-"
     }
   }

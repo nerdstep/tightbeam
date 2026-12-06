@@ -54,7 +54,7 @@ src-tauri/tests/          two real engines on the real network; paging through 5
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history
 ```
 
-The UI is React + TypeScript + Tailwind v4 with [shadcn/ui](https://ui.shadcn.com) on Base UI, built with Vite. The transcript uses shadcn's Message Scroller and loads history 200 messages at a time as you scroll up. Theme colors are shadcn's tokens in `ui/src/styles.css` (`bg-background`, `text-muted-foreground`, `bg-primary`, …), with dark-mode values that follow the system. Add components with `bunx shadcn@latest add <name>`.
+The UI is React + TypeScript + Tailwind v4 with [shadcn/ui](https://ui.shadcn.com) on Base UI, built with Vite. The transcript uses shadcn's Message Scroller and loads history 200 messages at a time as you scroll up. Theme colors are shadcn's tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, …), with dark-mode values that follow the system. They come from the theme in [Medina](https://github.com/nerdstep/medina), the core Tightbeam shares with its sibling apps; `ui/src/styles.css` sets only Tightbeam's teal accent. Add components with `bunx shadcn@latest add <name>`.
 
 To try a long history: open both test windows once (`.\scripts\two-windows.ps1 -Fresh`), pair them, close them, then `cd src-tauri; cargo run --example seed -- $env:TEMP\tightbeam-alice $env:TEMP\tightbeam-bob 50000`.
 
