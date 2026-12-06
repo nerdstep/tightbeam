@@ -1,4 +1,12 @@
 @import "tailwindcss";
 @import "@nerdstep/medina/theme.css";
 
-/* The theme's teal accent started here. `primary` is also the color of your own bubbles. */
+/* The theme's teal accent started here. `primary` is also the color of your own bubbles. The
+   other person's have a color that only Tightbeam needs. */
+:root {
+  --bubble: light-dark(#ffffff, #1b1f38);
+}
+
+@theme inline {
+  --color-bubble: var(--bubble);
+}

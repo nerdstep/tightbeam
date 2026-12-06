@@ -5,6 +5,7 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 ## Unreleased
 
 - On a Mac, Tightbeam now needs macOS 15.3 or later.
+- Some buttons are orange now: Restart when an update is ready, the ones under a picture you've opened, and the one that takes a file out of the message box.
 
 ## 0.8.0 — 2026-12-04
 
