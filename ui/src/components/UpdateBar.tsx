@@ -1,10 +1,10 @@
 import { Button } from '@nerdstep/medina/ui/button'
+import { Spinner } from '@nerdstep/medina/ui/spinner'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 
 import { api } from '@/api'
 import { ExternalLink } from '@/components/ExternalLink'
-import { Spinner } from '@/components/ui/spinner'
 import { run, store } from '@/store'
 
 const RELEASES = 'https://github.com/nerdstep/tightbeam/releases/tag/v'

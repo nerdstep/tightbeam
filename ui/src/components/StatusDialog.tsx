@@ -1,9 +1,5 @@
 // `/status`: the connection and both versions, refreshed every second while open.
 
-import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState } from 'react'
-
-import { api, type ConnectionInfo } from '@/api'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,7 +7,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from '@nerdstep/medina/ui/alert-dialog'
+import { useSelector } from '@tanstack/react-store'
+import { useEffect, useState } from 'react'
+
+import { api, type ConnectionInfo } from '@/api'
 import { formatDuration } from '@/lib/duration'
 import { store } from '@/store'
 
