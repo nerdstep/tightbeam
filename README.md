@@ -23,7 +23,7 @@ Windows and macOS. Rust + [Tauri](https://tauri.app) for the app, [iroh](https:/
 
 **Search:** the magnifier in the header, Ctrl+F (Cmd+F on macOS), or `/search words`. Each word matches words that start with it, ignoring case and accents, and a message must match them all. Matches are listed newest first; picking one scrolls to it, loading older history if needed. The index (SQLite FTS5) holds each message's current text, so edits are found by their new text and deleted or cleared messages aren't found at all.
 
-**In the background:** closing the window frees the memory it used, and opening it again builds a new one. If there's a draft in the message box (text, an edit or files not sent yet), closing only hides the window, so the draft is still there. Either way, Tightbeam keeps running in the tray (menu bar on macOS) so messages still arrive, with notifications and an unread count. Quit from the gear menu or the tray icon, or with Cmd+Q on macOS. Opening Tightbeam again brings back the window of the one that's running. Settings (the gear in the header) toggle notifications and start-at-login, which starts it in the tray.
+**In the background:** closing the window frees the memory it used, and opening it again builds a new one. If there's a draft in the message box (text, an edit or files not sent yet), closing only hides the window, so the draft is still there. Either way, Tightbeam keeps running in the tray (menu bar on macOS) so messages still arrive, with notifications and an unread count. Quit from the gear menu or the tray icon, or with Cmd+Q on macOS. Opening Tightbeam again brings back the window of the one that's running. Settings (the gear in the header) toggle notifications and start-at-login, which starts it in the tray, and choose the Theme: light or dark as the system has it, or always one of them.
 
 **Updates:** Tightbeam checks GitHub Releases for a new version 30 seconds after it starts, then every 6 hours. It downloads the update in the background and checks the update's signature against the public key in `tauri.conf.json`. A bar then offers to restart into it. Settings has "Check for updates", and "Automatic updates" to turn the checks off. Development and test builds never check.
 
@@ -39,7 +39,7 @@ ui/src/people.ts          whose name each message shows
 ui/src/reading.ts         how a message reads: placeholders, actions, its summary
 ui/src/commands.ts        slash commands
 ui/src/components/        the screens: Setup, Pair, Chat, Search, Files, PairDialog, Notice
-ui/src/components/ui/     shadcn/ui components (generated; update with the shadcn CLI)
+ui/src/components/ui/     shadcn/ui components only Tightbeam uses (generated; update with the shadcn CLI)
 src-tauri/src/chat.rs     the engine: pairing, protocol, sync
 src-tauri/src/chat/protocol_tests.rs  the protocol between two engines, on the in-memory network
 src-tauri/src/net.rs      the network the engine runs on: iroh and mDNS, or in memory for tests
@@ -54,7 +54,7 @@ src-tauri/tests/          two real engines on the real network; paging through 5
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history
 ```
 
-The UI is React + TypeScript + Tailwind v4 with [shadcn/ui](https://ui.shadcn.com) on Base UI, built with Vite. The transcript uses shadcn's Message Scroller and loads history 200 messages at a time as you scroll up. Theme colors are shadcn's tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, …), with dark-mode values that follow the system. They come from the theme in [Medina](https://github.com/nerdstep/medina), the core Tightbeam shares with its sibling apps. Add components with `bunx shadcn@latest add <name>`.
+The UI is React + TypeScript + Tailwind v4 with [shadcn/ui](https://ui.shadcn.com) on Base UI, built with Vite. The transcript uses shadcn's Message Scroller and loads history 200 messages at a time as you scroll up. Theme colors are shadcn's tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, …), with light and dark values. They come from the theme in [Medina](https://github.com/nerdstep/medina), the core Tightbeam shares with its sibling apps, along with the components the apps share (`button`, `dropdown-menu`) and the Theme setting, which follows the system or overrides it. Add a component only Tightbeam needs with `bunx shadcn@latest add <name>`.
 
 To try a long history: open both test windows once (`.\scripts\two-windows.ps1 -Fresh`), pair them, close them, then `cd src-tauri; cargo run --example seed -- $env:TEMP\tightbeam-alice $env:TEMP\tightbeam-bob 50000`.
 

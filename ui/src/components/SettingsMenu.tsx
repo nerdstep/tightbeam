@@ -1,3 +1,4 @@
+import { ColorSchemeMenu } from '@nerdstep/medina/shell/color-scheme-menu'
 import { Button } from '@nerdstep/medina/ui/button'
 import {
   DropdownMenu,
@@ -80,6 +81,7 @@ export function SettingsMenu({ onUnpair }: { onUnpair?: () => void }) {
             Start at login
           </DropdownMenuCheckboxItem>
         )}
+        <ColorSchemeMenu />
         {prefs?.updates != null && (
           <>
             <DropdownMenuSeparator />
