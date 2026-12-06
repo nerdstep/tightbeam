@@ -15,14 +15,14 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@nerdstep/medina": "github:nerdstep/medina#v0.4.0",
+    "@nerdstep/medina": "github:nerdstep/medina#v0.5.0",
     "@shadcn/react": "^0.3.1",
     "@tanstack/react-store": "^0.11.4",
     "@tanstack/react-virtual": "^3.14.31",
     "@tauri-apps/api": "~2.12.5",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "lucide-react": "^1.84.0",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

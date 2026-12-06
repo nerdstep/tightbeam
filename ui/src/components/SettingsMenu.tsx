@@ -1,8 +1,4 @@
-import { Settings2Icon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-
-import { api, type Prefs } from '@/api'
-import { Button } from '@/components/ui/button'
+import { Button } from '@nerdstep/medina/ui/button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -12,7 +8,11 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@nerdstep/medina/ui/dropdown-menu'
+import { Settings2Icon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+
+import { api, type Prefs } from '@/api'
 import { run, setUpdate } from '@/store'
 
 const CHECK_LABEL = {

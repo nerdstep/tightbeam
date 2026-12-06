@@ -1,9 +1,9 @@
+import { Button } from '@nerdstep/medina/ui/button'
 import { shallow, useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 
 import { api } from '@/api'
 import { SettingsMenu } from '@/components/SettingsMenu'
-import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'

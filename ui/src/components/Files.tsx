@@ -2,12 +2,12 @@
 // the full-size viewer, and the pictures waiting in the message box.
 
 import { Dialog } from '@base-ui/react/dialog'
+import { Button } from '@nerdstep/medina/ui/button'
 import { useSelector } from '@tanstack/react-store'
 import { DownloadIcon, ExternalLinkIcon, FileIcon, FolderOpenIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { api, type Attachment } from '@/api'
-import { Button } from '@/components/ui/button'
 import { fitWithin, formatBytes } from '@/lib/files'
 import { run, setViewing, store, unstageFile } from '@/store'
 

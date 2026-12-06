@@ -1,9 +1,9 @@
+import { Button } from '@nerdstep/medina/ui/button'
 import { useSelector } from '@tanstack/react-store'
 import { cn } from 'cn'
 import { TriangleAlertIcon, XIcon } from 'lucide-react'
 
 import { api } from '@/api'
-import { Button } from '@/components/ui/button'
 import { dismissError, run, store } from '@/store'
 
 function dismiss() {

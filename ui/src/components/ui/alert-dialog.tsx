@@ -1,10 +1,10 @@
 'use client'
 
 import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog'
+// Tightbeam: Medina's button, which the apps share; `shadcn add` writes `@/components/ui/button`.
+import { Button } from '@nerdstep/medina/ui/button'
 import { cn } from 'cn'
 import * as React from 'react'
-
-import { Button } from '@/components/ui/button'
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />

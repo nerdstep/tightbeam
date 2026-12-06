@@ -6,14 +6,14 @@
       "name": "tightbeam",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@nerdstep/medina": "github:nerdstep/medina#v0.4.0",
+        "@nerdstep/medina": "github:nerdstep/medina#v0.5.0",
         "@shadcn/react": "^0.3.1",
         "@tanstack/react-store": "^0.11.4",
         "@tanstack/react-virtual": "^3.14.31",
         "@tauri-apps/api": "~2.12.5",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.5.2",
-        "lucide-react": "^1.84.0",
+        "lucide-react": "^1.87.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
       },
@@ -128,7 +128,7 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.4.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.4.0", "zod": "^4.2.0" } }, "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q=="],
 
-    "@nerdstep/medina": ["@nerdstep/medina@github:nerdstep/medina#c93ac0d", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/dm-sans": "^5.3.0", "@fontsource-variable/oxanium": "^5.3.0", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.87.0", "shadcn": "^4.24.0", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@tailwindcss/vite": "^4.3.5", "@vitejs/plugin-react": "^6.3.0", "react": "^19.3.1", "react-dom": "^19.3.1", "tailwindcss": "^4.3.5", "vite": "^8.4.0" } }, "nerdstep-medina-c93ac0d", "sha512-bJfZrqsR0zX0uwzt9hlITHKdgJmsPZa8skMX+zIGxQ1m6RccjUJ571hi2rR/QT0a33slfAtDBSi0/RLObOdZ1A=="],
+    "@nerdstep/medina": ["@nerdstep/medina@github:nerdstep/medina#015d5bc", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/dm-sans": "^5.3.0", "@fontsource-variable/oxanium": "^5.3.0", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.87.0", "shadcn": "^4.24.0", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@tailwindcss/vite": "^4.3.5", "@vitejs/plugin-react": "^6.3.0", "react": "^19.3.1", "react-dom": "^19.3.1", "tailwindcss": "^4.3.5", "vite": "^8.4.0" } }, "nerdstep-medina-015d5bc", "sha512-bG/TcrkDIn2pdeISQ3+rkcbpe5BoEIVFyG8mlsGElTmEhTPga7O+volH58atccMn9XHX4UP1GKO4PuBcgd5r0Q=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
@@ -640,7 +640,7 @@
 
     "lru-cache": ["lru-cache@5.1.1", "", { "dependencies": { "yallist": "^3.0.2" } }, "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w=="],
 
-    "lucide-react": ["lucide-react@1.84.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-kTIK/SVxMHW/d7hpjgleufRON3s6iWOvv7w9C8AeGQDYM4tDyWp58xltDHzlh7+x2uydNevrr7FgiAv0/dynLA=="],
+    "lucide-react": ["lucide-react@1.88.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q=="],
 
     "magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 
@@ -905,8 +905,6 @@
     "@dotenvx/dotenvx/ignore": ["ignore@5.3.2", "", {}, "sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g=="],
 
     "@dotenvx/dotenvx/open": ["open@8.4.2", "", { "dependencies": { "define-lazy-prop": "^2.0.0", "is-docker": "^2.1.1", "is-wsl": "^2.2.0" } }, "sha512-7x81NCL719oNbsq/3mh+hVrAWmFuEYUqrq/Iw3kUzH8ReypT9QQ0BLoJS7/G9k6N81XjW4qHWtjWwe/9eLy1EQ=="],
-
-    "@nerdstep/medina/lucide-react": ["lucide-react@1.88.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q=="],
 
     "@shadcn/registry/cn": ["cn@0.2.6", "", { "bin": { "cn": "bin/cn.mjs" } }, "sha512-+i4L0zUGgRcEnhsxueVrP7iBGxBx5iD0WOTYg1MwFEu2ZyCmH5Ov2V1cul2Ht5UchRQQgftCf4be/RxspuW6QQ=="],
 

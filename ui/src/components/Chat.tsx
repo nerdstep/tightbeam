@@ -1,3 +1,10 @@
+import { Button } from '@nerdstep/medina/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@nerdstep/medina/ui/dropdown-menu'
 import { shallow, useSelector } from '@tanstack/react-store'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
@@ -33,13 +40,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Bubble, BubbleContent, BubbleReactions } from '@/components/ui/bubble'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Marker } from '@/components/ui/marker'
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message'
 import {

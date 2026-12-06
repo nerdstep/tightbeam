@@ -1,9 +1,9 @@
+import { Button } from '@nerdstep/medina/ui/button'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 
 import { api } from '@/api'
 import { ExternalLink } from '@/components/ExternalLink'
-import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { run, store } from '@/store'
 
