@@ -52,6 +52,8 @@ src-tauri/src/desktop.rs  tray, opening the window, unread count, notifications,
 src-tauri/src/updates.rs  automatic updates
 src-tauri/tests/          two real engines on the real network; paging through 50,000 messages
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history
+src-tauri/examples/nearby.rs  lists the Tightbeam apps this computer finds, for when two don't see each other
+src-tauri/vendor/         a patched copy of the mDNS crate, so discovery uses every network adapter
 ```
 
 The UI is React + TypeScript + Tailwind v4 with [shadcn/ui](https://ui.shadcn.com) on Base UI, built with Vite. The transcript uses shadcn's Message Scroller and loads history 200 messages at a time as you scroll up. Theme colors are shadcn's tokens (`bg-background`, `text-muted-foreground`, `bg-primary`, …), with light and dark values. They come from the theme in [Medina](https://github.com/nerdstep/medina), the core Tightbeam shares with its sibling apps, along with the components the apps share (`button`, `dropdown-menu`, `alert-dialog`, `empty`, `spinner`), the update bar, the settings items for starting at login and for updates, and the Theme setting, which follows the system or overrides it. Add a component only Tightbeam needs with `bunx shadcn@latest add <name>`.

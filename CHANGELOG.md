@@ -8,6 +8,7 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 - Settings has a Theme: Light, Dark, or System to follow your computer as before.
 - When an update is ready, the bar at the top is calmer: it's the color of a card instead of teal, with a teal button that says "Restart to update" instead of "Restart". Under a picture you've opened, Open stands out from the other buttons.
 - In Settings, "Automatic updates" is now called "Update automatically". It does the same thing.
+- Tightbeam now finds the other person from a Windows PC that has Hyper-V, WSL, Windows Sandbox or a VPN. It was listening on the wrong network adapter there, so both computers kept saying "Looking for people nearby".
 
 ## 0.8.0 — 2026-12-04
 

@@ -52,3 +52,8 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 # Paused time for the protocol tests.
 tokio = { version = "1.54", features = ["full", "test-util"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# A copy of 0.6.1 with one change, so peers are found from a PC with a virtual network
+# adapter. See vendor/iroh-mdns-address-lookup/VENDORED.md for what changed and when it goes.
+[patch.crates-io]
+iroh-mdns-address-lookup = { path = "vendor/iroh-mdns-address-lookup" }
