@@ -27,6 +27,13 @@ export interface Status {
   peer_has: number
   /** Highest of my sequence numbers the peer has seen. Always 0 with peers before 0.3. */
   peer_seen: number
+  /**
+   * My highest sequence number when I paired with this peer. Mine at or below are from
+   * before, and never go to them. 0 when unpaired, and for pairings from before 0.8.
+   */
+  shared_after: number
+  /** My sequence numbers no peer confirmed before a pairing ended: never sent. Inclusive ranges. */
+  unsent: [number, number][]
   nearby: Person[]
   /** Everyone I've been paired with, by their last known name, to label their messages. */
   people: Person[]
@@ -246,6 +253,8 @@ export const api = {
   editMessage: (of: Ref, text: string) => invoke<void>('edit_message', { of, text }),
   /** Deletes one of my messages, for both people. */
   deleteMessage: (of: Ref) => invoke<void>('delete_message', { of }),
+  /** Sends one of my messages from before this pairing again, as a new one. The old one goes. */
+  sendAgain: (of: Ref) => invoke<Message>('send_again', { of }),
   /** `/away`: away until `/back` or my next message. `note` may be empty. */
   setAway: (note: string) => invoke<void>('set_away', { note }),
   /** `/back`. */

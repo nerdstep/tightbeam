@@ -469,6 +469,107 @@ async fn a_peer_that_lost_history_gets_it_again() {
     assert_eq!(alice.status().peer_seen, 1, "he hasn't seen the ones he lost");
 }
 
+// ---- Sending again -------------------------------------------------------------------
+
+/// Bob is off while Alice writes; then both unpair and pair again. Returns Bob, back.
+async fn strand(world: &World, alice: &Peer, bob: Peer, write: impl FnOnce()) -> Peer {
+    bob.stop().await;
+    until("alice notices", || !alice.status().connected).await;
+    write();
+    alice.unpair().unwrap();
+    let bob = world.start("bob", "Bob").await;
+    bob.unpair().unwrap();
+    world.pair(alice, &bob).await;
+    bob
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_message_stranded_by_unpairing_goes_only_when_sent_again() {
+    let world = World::new();
+    let (alice, bob) = (world.start("alice", "Alice").await, world.start("bob", "Bob").await);
+    world.pair(&alice, &bob).await;
+    alice.send_message("delivered", None, None).unwrap();
+    until("delivered", || alice.status().peer_has == 1).await;
+    let at = Ref { author: alice.id(), seq: 2 };
+    let bob = strand(&world, &alice, bob, || {
+        alice.send_message("are you there?", None, None).unwrap();
+        alice.edit(at.clone(), "are you there??").unwrap();
+        alice.react(at.clone(), "🙏").unwrap();
+    })
+    .await;
+
+    // Her message, its edit and her reaction never reached him, and won't on their own.
+    let status = alice.status();
+    assert_eq!((status.shared_after, status.unsent), (4, vec![(2, 4)]));
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert!(bob.find(&at).is_none(), "not sent on its own");
+    // It lasts across a restart.
+    alice.stop().await;
+    let alice = world.start("alice", "Alice").await;
+    until("reconnected", || alice.status().connected && bob.status().connected).await;
+    let status = alice.status();
+    assert_eq!((status.shared_after, status.unsent), (4, vec![(2, 4)]));
+
+    // Messages since pairing go as usual, and can't be sent again.
+    let hi = alice.send_message("hi again", None, None).unwrap();
+    let hi_at = Ref { author: alice.id(), seq: hi.seq };
+    until("bob gets it", || bob.find(&hi_at).is_some()).await;
+    until("delivered", || alice.status().peer_has == hi.seq).await;
+    let refused = alice.send_again(hi_at).unwrap_err().to_string();
+    assert!(refused.contains("already has"), "{refused}");
+
+    let again = alice.send_again(at.clone()).unwrap();
+    assert_eq!((again.text.as_str(), again.edited), ("are you there??", false));
+    assert!(again.seq > hi.seq && again.reactions.is_empty());
+    assert!(alice.find(&at).is_none(), "the old one is gone");
+    assert_eq!(alice.texts(), ["delivered", "hi again", "are you there??"]);
+    let again_at = Ref { author: alice.id(), seq: again.seq };
+    until("bob gets it", || bob.find(&again_at).is_some()).await;
+    assert_eq!(bob.find(&again_at).unwrap().text, "are you there??");
+    until("delivered", || alice.status().peer_has == again.seq).await;
+    assert!(alice.send_again(at).is_err(), "only once");
+
+    // One still on its way isn't sent twice.
+    bob.stop().await;
+    until("alice notices", || !alice.status().connected).await;
+    let later = alice.send_message("later", None, None).unwrap();
+    let refused =
+        alice.send_again(Ref { author: alice.id(), seq: later.seq }).unwrap_err().to_string();
+    assert!(refused.contains("already on its way"), "{refused}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_file_is_sent_again_while_it_is_still_here() {
+    let world = World::new();
+    let (alice, bob) = (world.start("alice", "Alice").await, world.start("bob", "Bob").await);
+    world.pair(&alice, &bob).await;
+    let bytes = photo_bytes();
+    let (mut picture_at, mut tidied_at) = (None, None);
+    let bob = strand(&world, &alice, bob, || {
+        let sent = alice.send_file(&bytes, picture()).unwrap();
+        picture_at = Some(Ref { author: alice.id(), seq: sent.seq });
+        let sent = alice.send_file(b"a small one", picture()).unwrap();
+        tidied_at = Some(Ref { author: alice.id(), seq: sent.seq });
+        let (path, _) = alice.file(&sent.file.unwrap().info.hash).unwrap().unwrap();
+        std::fs::remove_file(path).unwrap(); // tidied away by hand
+    })
+    .await;
+
+    let again = alice.send_again(picture_at.clone().unwrap()).unwrap();
+    let file = again.file.clone().unwrap();
+    assert_eq!((again.text.as_str(), file.state), ("look at this", FileState::Done));
+    assert!(alice.find(&picture_at.unwrap()).is_none(), "the old one is gone");
+    assert!(alice.file(&file.info.hash).unwrap().is_some(), "the file stays, for the new one");
+    let at = Ref { author: alice.id(), seq: again.seq };
+    until("bob has it", || file_state(&bob, &at) == Some(FileState::Done)).await;
+    let (path, _) = bob.file(&file.info.hash).unwrap().unwrap();
+    assert_eq!(std::fs::read(path).unwrap(), bytes);
+
+    let refused = alice.send_again(tidied_at.clone().unwrap()).unwrap_err().to_string();
+    assert!(refused.contains("isn't on this computer"), "{refused}");
+    assert!(alice.find(&tidied_at.unwrap()).is_some(), "kept when it can't be sent");
+}
+
 // ---- Vanishing messages --------------------------------------------------------------
 
 #[tokio::test(start_paused = true)]
@@ -836,6 +937,29 @@ async fn clearing_one_side_leaves_the_other_and_numbering_carries_on() {
     until("back", || alice.status().connected && bob.status().connected).await;
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(bob.texts(), ["fresh start"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn clearing_erases_what_was_written_before_this_pairing() {
+    let world = World::new();
+    let (alice, bob) = (world.start("alice", "Alice").await, world.start("bob", "Bob").await);
+    world.pair(&alice, &bob).await;
+    alice.send_message("delivered", None, None).unwrap();
+    until("delivered", || alice.status().peer_has == 1).await;
+    let bob = strand(&world, &alice, bob, || {
+        alice.send_message("never sent", None, None).unwrap();
+    })
+    .await;
+    assert_eq!(alice.status().unsent, [(2, 2)]);
+
+    // Bob is off again, so her next one waits for him.
+    bob.stop().await;
+    until("alice notices", || !alice.status().connected).await;
+    alice.send_message("on its way", None, None).unwrap();
+
+    alice.clear_history().unwrap();
+    assert_eq!(alice.texts(), ["on its way"], "only what he's still going to get stays");
+    assert!(alice.status().unsent.is_empty(), "nothing left to send again");
 }
 
 // ---- Presence ------------------------------------------------------------------------

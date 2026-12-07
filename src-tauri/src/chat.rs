@@ -61,6 +61,8 @@ const FILES: &str = "files";
 const FILE_REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Transfer progress goes to the UI at most this often.
 const PROGRESS_EVERY: Duration = Duration::from_millis(150);
+/// Settings key for `State::unsent`, as text: `5-7,12-12`.
+const UNSENT: &str = "unsent";
 
 /// Compatibility rules, since the two peers often run different builds:
 /// - New frame types are fine: older peers read them as `Unknown` and skip them.
@@ -161,6 +163,14 @@ pub struct Status {
     pub peer_has: u64,
     /// Highest of my sequence numbers the peer has seen. Mine at or below are seen.
     pub peer_seen: u64,
+    /// My highest sequence number when I paired with this peer. Mine at or below are from
+    /// before, and never go to them (see `shares`). 0 when unpaired, and for pairings from
+    /// before 0.8.
+    pub shared_after: u64,
+    /// My sequence numbers that no peer confirmed before a pairing ended, as inclusive
+    /// ranges, oldest first. Those messages were never sent; `Core::send_again` sends one
+    /// as new.
+    pub unsent: Vec<(u64, u64)>,
     pub nearby: Vec<Person>,
     /// Everyone I've been paired with, by their last known name, to label their messages
     /// (the peer's, and anyone's from before).
@@ -260,6 +270,8 @@ struct State {
     /// My highest sequence number when I paired with this peer: they get only what I
     /// write after it (see `shares`). 0 for pairings from before 0.8.
     shared_after: u64,
+    /// See `Status::unsent`. Stored under `UNSENT`.
+    unsent: Vec<(u64, u64)>,
     nearby: BTreeMap<String, String>,
     /// See `Status::people`: id to name.
     people: BTreeMap<String, String>,
@@ -351,6 +363,7 @@ impl Core {
             counter("seen")?,
             counter("shared_after")?,
         );
+        let unsent = ranges_from(db.get_str(UNSENT)?.as_deref());
         let peer_version = db.get_str("peer_version")?;
         let peer_features = features_from(db.get_str("peer_features")?.as_deref());
         let dnd_until = db.get_str("dnd_until")?.and_then(|s| s.parse().ok());
@@ -373,6 +386,7 @@ impl Core {
                 peer_seen,
                 seen,
                 shared_after,
+                unsent,
                 nearby: BTreeMap::new(),
                 people,
                 pairing: None,
@@ -430,6 +444,8 @@ impl Core {
             connected: st.session.is_some(),
             peer_has: st.peer_has,
             peer_seen: st.peer_seen,
+            shared_after: st.shared_after,
+            unsent: st.unsent.clone(),
             nearby: st
                 .nearby
                 .iter()
@@ -527,15 +543,64 @@ impl Core {
             ensure!(self.is_ours(to, &peer.to_string()), "can't reply to that");
         }
         if let Some(secs) = vanish {
-            ensure!(VANISH_SECS.contains(&secs), "A vanishing message lasts 5 seconds to 7 days.");
-            let name = title_name(self.peer_name());
-            ensure!(
-                self.state().peer_version.is_some(),
-                "Vanishing messages need {name} on Tightbeam 0.6 or later. If they've \
-                 updated, try again once you've been connected."
-            );
+            self.may_vanish(secs)?;
         }
         self.post(text, Kind::Message { reply_to, vanish, file: None })
+    }
+
+    /// Whether a message can vanish after `secs`: a lifetime on offer, and a peer whose
+    /// build handles it.
+    fn may_vanish(&self, secs: u64) -> Result<()> {
+        ensure!(VANISH_SECS.contains(&secs), "A vanishing message lasts 5 seconds to 7 days.");
+        let name = title_name(self.peer_name());
+        ensure!(
+            self.state().peer_version.is_some(),
+            "Vanishing messages need {name} on Tightbeam 0.6 or later. If they've \
+             updated, try again once you've been connected."
+        );
+        Ok(())
+    }
+
+    /// Sends one of my messages again, as a new one: its text now, its file, whether it
+    /// vanishes, and what it replies to if that's still one of us. For a message from
+    /// before pairing with this peer, which never goes to them on its own (see `shares`),
+    /// such as one that was never sent (`Status::unsent`). The old one is removed from
+    /// this computer, so the conversation shows it once.
+    pub fn send_again(&self, of: Ref) -> Result<Message> {
+        let peer = self.peer_id().context("not paired with anyone yet")?;
+        let old = self.my_message(&of)?;
+        let (shared_after, peer_has) = {
+            let st = self.state();
+            (st.shared_after, st.peer_has)
+        };
+        if of.seq > shared_after {
+            let name = title_name(self.peer_name());
+            ensure!(of.seq > peer_has, "{name} already has that message.");
+            bail!("That message is already on its way. It's delivered once {name} is back.");
+        }
+        if let Some(secs) = old.vanish {
+            self.may_vanish(secs)?;
+        }
+        let file = match old.file {
+            Some(attached) => {
+                self.peer_takes_files()?;
+                ensure!(
+                    self.file(&attached.info.hash)?.is_some(),
+                    "That file isn't on this computer any more, so it can't be sent again."
+                );
+                Some(attached.info)
+            }
+            None => None,
+        };
+        let reply_to = old
+            .reply_to
+            .map(|q| Ref { author: q.author, seq: q.seq })
+            .filter(|to| self.is_ours(to, &peer.to_string()));
+        // The new message holds the file before the old one lets go of it, so pruning
+        // never finds it unused.
+        let sent = self.post(old.text, Kind::Message { reply_to, vanish: old.vanish, file })?;
+        self.db().remove(&of)?;
+        Ok(sent)
     }
 
     /// Sends a file, with `new.text` as its caption. Blocking: it hashes and stores the
@@ -565,18 +630,22 @@ impl Core {
     /// one of us.
     fn may_send_file(&self, new: &NewFile) -> Result<()> {
         let peer = self.peer_id().context("not paired with anyone yet")?;
-        {
-            let st = self.state();
-            ensure!(
-                st.peer_features.iter().any(|f| f == FILES),
-                "Sending pictures needs {} on Tightbeam 0.7 or later. If they've updated, \
-                 try again once you've been connected.",
-                title_name(st.peer.as_ref().map(|(_, n)| n.clone()))
-            );
-        }
+        self.peer_takes_files()?;
         if let Some(to) = &new.reply_to {
             ensure!(self.is_ours(to, &peer.to_string()), "can't reply to that");
         }
+        Ok(())
+    }
+
+    /// Whether the peer's build takes files.
+    fn peer_takes_files(&self) -> Result<()> {
+        let st = self.state();
+        ensure!(
+            st.peer_features.iter().any(|f| f == FILES),
+            "Sending pictures needs {} on Tightbeam 0.7 or later. If they've updated, \
+             try again once you've been connected.",
+            title_name(st.peer.as_ref().map(|(_, n)| n.clone()))
+        );
         Ok(())
     }
 
@@ -731,12 +800,33 @@ impl Core {
     }
 
     /// Erases the conversation on this computer; the peer keeps their copy. My messages
-    /// they haven't received yet stay, so they still get delivered. Sequence numbers
-    /// carry on as before, so sync never asks for the erased messages again.
+    /// they haven't received yet stay, so they still get delivered: those since pairing
+    /// with them, as nothing older goes to them. Sequence numbers carry on as before, so
+    /// sync never asks for the erased messages again.
     pub fn clear_history(&self) -> Result<()> {
-        let keep_after = self.peer_id().map(|_| self.state().peer_has);
+        let keep_after = self.peer_id().map(|_| {
+            let st = self.state();
+            st.peer_has.max(st.shared_after)
+        });
         self.db().clear(&self.id(), keep_after)?;
+        // Everything unsent is from before this pairing, so it's erased now.
+        self.set_unsent(Vec::new())?;
         self.prune_files();
+        Ok(())
+    }
+
+    /// Stores and shows which of my messages were never sent.
+    fn set_unsent(&self, unsent: Vec<(u64, u64)>) -> Result<()> {
+        if self.state().unsent == unsent {
+            return Ok(());
+        }
+        if unsent.is_empty() {
+            self.db().delete(UNSENT)?;
+        } else {
+            self.db().set(UNSENT, ranges_text(&unsent))?;
+        }
+        self.state().unsent = unsent;
+        self.changed();
         Ok(())
     }
 
@@ -813,8 +903,18 @@ impl Core {
         self.changed();
     }
 
-    /// Forget the peer. History stays in the database.
+    /// Forget the peer. History stays in the database. My messages they never confirmed
+    /// are remembered as unsent: nobody else is going to get them.
     pub fn unpair(&self) -> Result<()> {
+        let (paired, confirmed, mut unsent) = {
+            let st = self.state();
+            (st.peer.is_some(), st.peer_has.max(st.shared_after), st.unsent.clone())
+        };
+        let mine = self.db().max_seq(&self.id())?;
+        if paired && mine > confirmed {
+            unsent.push((confirmed + 1, mine));
+            self.set_unsent(merged(unsent))?;
+        }
         {
             let db = self.db();
             db.delete("peer_id")?;
@@ -1644,6 +1744,34 @@ fn features_from(stored: Option<&str>) -> Vec<String> {
     stored.split(',').filter(|f| !f.is_empty()).map(String::from).collect()
 }
 
+/// Ranges as stored in settings: `5-7,12-12`. Anything unreadable is left out.
+fn ranges_from(stored: Option<&str>) -> Vec<(u64, u64)> {
+    let stored = stored.unwrap_or_default();
+    let ranges = stored.split(',').filter_map(|r| {
+        let (from, to) = r.split_once('-')?;
+        Some((from.parse().ok()?, to.parse().ok()?)).filter(|(from, to)| from <= to)
+    });
+    merged(ranges.collect())
+}
+
+fn ranges_text(ranges: &[(u64, u64)]) -> String {
+    let each: Vec<String> = ranges.iter().map(|(from, to)| format!("{from}-{to}")).collect();
+    each.join(",")
+}
+
+/// Sorted, with ranges that overlap or touch joined into one.
+fn merged(mut ranges: Vec<(u64, u64)>) -> Vec<(u64, u64)> {
+    ranges.sort_unstable();
+    let mut joined: Vec<(u64, u64)> = Vec::with_capacity(ranges.len());
+    for (from, to) in ranges {
+        match joined.last_mut() {
+            Some(last) if from <= last.1.saturating_add(1) => last.1 = last.1.max(to),
+            _ => joined.push((from, to)),
+        }
+    }
+    joined
+}
+
 /// Reports a transfer's progress to the UI, a few times a second. Dropping it says the
 /// transfer is over, done or not, so a broken one doesn't look stuck.
 struct Progress {
@@ -1749,6 +1877,15 @@ mod tests {
 
     fn parse(json: &str) -> Frame {
         serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn unsent_ranges_are_stored_as_text() {
+        let ranges = ranges_from(Some("12-12,5-7,8-9,x,3-1,"));
+        assert_eq!(ranges, [(5, 9), (12, 12)], "sorted and joined; nonsense left out");
+        assert_eq!(ranges_text(&ranges), "5-9,12-12");
+        assert_eq!(ranges_from(Some(&ranges_text(&ranges))), ranges);
+        assert!(ranges_from(None).is_empty());
     }
 
     #[test]

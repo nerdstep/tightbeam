@@ -336,6 +336,41 @@ export async function clearHistory() {
   }))
 }
 
+/** Messages being sent again right now, by `messageKey`: each goes once. */
+const sendingAgain = new Set<string>()
+
+/**
+ * Sends one of my messages from before this pairing again, as a new message. The old one
+ * is gone from this computer then, so its row goes, and the transcript moves to the new one.
+ */
+export async function sendAgain(m: Message) {
+  const key = messageKey(m)
+  if (sendingAgain.has(key)) return
+  sendingAgain.add(key)
+  try {
+    const sent = await run(api.sendAgain(transcript.refOf(m)))
+    if (!sent) return
+    const gone = (other: Message | null) => other !== null && messageKey(other) === key
+    store.setState((s) => {
+      const hits = s.search?.hits.filter((h) => !gone(h.message)) ?? []
+      return {
+        ...s,
+        transcript: transcript.add(transcript.remove(s.transcript, m), sent),
+        replyingTo: gone(s.replyingTo) ? null : s.replyingTo,
+        editing: gone(s.editing) ? null : s.editing,
+        search: s.search && {
+          ...s.search,
+          hits,
+          active: Math.max(0, Math.min(s.search.active, hits.length - 1)),
+        },
+      }
+    })
+    await reveal(transcript.cursorOf(sent))
+  } finally {
+    sendingAgain.delete(key)
+  }
+}
+
 export function setUpdate(update: UpdateReady | null) {
   store.setState((s) => ({ ...s, update }))
 }

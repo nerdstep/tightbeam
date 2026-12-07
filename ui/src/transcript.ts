@@ -98,6 +98,28 @@ export function update(t: Transcript, updated: Message): Transcript {
 }
 
 /**
+ * A message that's no longer on this computer (sent again as a new one): its row goes,
+ * and replies quoting it show it as not here, as they would once it's loaded again.
+ */
+export function remove(t: Transcript, at: Ref): Transcript {
+  const key = messageKey(at)
+  const quotes = (m: Message) => m.reply_to !== null && messageKey(m.reply_to) === key
+  if (!t.keys.has(key) && !t.messages.some(quotes)) return t
+  const keys = new Set(t.keys)
+  keys.delete(key)
+  const missing = { hlc: null, text: null, deleted: false, vanished: false, file: null }
+  return {
+    ...t,
+    keys,
+    messages: t.messages
+      .filter((m) => messageKey(m) !== key)
+      .map((m) =>
+        m.reply_to && quotes(m) ? { ...m, reply_to: { ...m.reply_to, ...missing } } : m,
+      ),
+  }
+}
+
+/**
  * What a reply shows of the message it quotes, as Rust's `Db::show` builds it: nothing of
  * a deleted or vanished one but the fact.
  */

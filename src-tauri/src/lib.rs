@@ -360,6 +360,13 @@ fn delete_message(core: CoreState, of: Ref) -> Result<(), String> {
     core.delete(of).map_err(err)
 }
 
+/// Sends one of my messages from before this pairing again, as a new message. The old
+/// one is removed.
+#[tauri::command]
+fn send_again(core: CoreState, of: Ref) -> Result<Message, String> {
+    core.send_again(of).map_err(err)
+}
+
 /// `/away`, with an optional note.
 #[tauri::command]
 fn set_away(core: CoreState, note: String) {
@@ -584,6 +591,7 @@ pub fn run() {
             react,
             edit_message,
             delete_message,
+            send_again,
             typing,
             set_away,
             back,
