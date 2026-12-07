@@ -181,6 +181,8 @@ export interface Prefs {
   start_at_login: boolean | null
   /** Automatic update checks. `null` when updates aren't available (dev and test builds). */
   updates: boolean | null
+  /** The panel on the desktop. `null` where there's none (macOS, so far). */
+  panel: boolean | null
 }
 
 /** An update that has downloaded and is waiting for a restart. */
@@ -272,6 +274,8 @@ export const api = {
   getPrefs: () => invoke<Prefs>('get_prefs'),
   setNotifications: (on: boolean) => invoke<void>('set_notifications', { on }),
   setStartAtLogin: (on: boolean) => invoke<void>('set_start_at_login', { on }),
+  /** Shows the panel on the desktop, or takes it away. Kept for the next start. */
+  setPanel: (on: boolean) => invoke<void>('set_panel', { on }),
   /** Whether the message box holds a draft. While it does, closing the window only hides it. */
   setDraft: (on: boolean) => invoke<void>('set_draft', { on }),
   /** Quits the app. Closing the window leaves it running in the tray. */

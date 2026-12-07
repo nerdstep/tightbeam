@@ -69,6 +69,14 @@ export function SettingsMenu({ onUnpair }: { onUnpair?: () => void }) {
             onChange={(on) => update({ start_at_login: on }, api.setStartAtLogin(on))}
           />
         )}
+        {prefs?.panel != null && (
+          <DropdownMenuCheckboxItem
+            checked={prefs.panel}
+            onCheckedChange={(on) => update({ panel: on }, api.setPanel(on))}
+          >
+            Panel on the desktop
+          </DropdownMenuCheckboxItem>
+        )}
         <ColorSchemeMenu />
         {prefs?.updates != null && (
           <>

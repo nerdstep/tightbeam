@@ -154,7 +154,7 @@ pub struct NewFile {
 }
 
 /// Everything the UI needs except the message list.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Status {
     pub me: Person,
     pub peer: Option<Person>,
@@ -207,7 +207,7 @@ pub struct Away {
     pub note: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
 pub struct Person {
     pub id: String,
     pub name: String,

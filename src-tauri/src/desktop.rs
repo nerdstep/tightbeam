@@ -1,6 +1,6 @@
 //! Desktop integration: the tray icon, the window it opens, the unread count (title, tray
-//! tooltip, Dock badge / taskbar dot), notifications, nudges, and when messages count as
-//! seen. Lives in Rust so it keeps working while there's no window. The parts every app
+//! tooltip, Dock badge / taskbar dot, the panel on the desktop), notifications, nudges, and
+//! when messages count as seen. Lives in Rust so it keeps working while there's no window. The parts every app
 //! has come from `medina::desktop`.
 //!
 //! Closing the window destroys it, which frees the webview's memory, and opening it builds
@@ -24,6 +24,8 @@ use tauri::{
 };
 use tauri_plugin_notification::NotificationExt;
 
+#[cfg(windows)]
+use crate::panel;
 use crate::{chat::Core, db::Message};
 
 /// Catch-up after being offline can deliver dozens of messages at once.
@@ -53,6 +55,12 @@ impl Desktop {
 
     pub fn set_notifications(&self, on: bool) {
         self.notifications.store(on, Ordering::Relaxed);
+    }
+
+    /// Messages from the peer that arrived while nobody was looking. For the panel.
+    #[cfg(windows)]
+    pub fn unread(&self) -> u32 {
+        self.unread.load(Ordering::Relaxed)
     }
 
     pub fn has_draft(&self) -> bool {
@@ -134,7 +142,8 @@ pub fn on_message(app: &AppHandle, message: &Message) {
 
 /// The peer nudged us. While the window is open, the UI shakes it and plays a sound;
 /// this flashes the taskbar or Dock icon if it's behind other windows. From the tray,
-/// a notification with a sound instead.
+/// a notification with a sound instead. Unless the window has focus, the panel on the
+/// desktop shakes, and says so until the window gets it.
 pub fn on_nudge(app: &AppHandle) {
     let (Some(core), Some(desktop)) = (app.try_state::<Arc<Core>>(), app.try_state::<Desktop>())
     else {
@@ -144,6 +153,10 @@ pub fn on_nudge(app: &AppHandle) {
         return; // the peer's side refuses nudges, but an older build may still send one
     }
     let window = app.get_webview_window(MAIN_WINDOW);
+    #[cfg(windows)]
+    if !window.as_ref().is_some_and(looking) {
+        panel::nudged(app);
+    }
     match window.filter(|w| w.is_visible().unwrap_or(false)) {
         None if desktop.notifications() => {
             notify(app, &title(core.peer_name(), "Tightbeam"), "Nudged you", true);
@@ -165,15 +178,19 @@ pub fn on_focused(app: &AppHandle) {
     if let Some(core) = app.try_state::<Arc<Core>>() {
         let _ = core.mark_seen();
     }
+    #[cfg(windows)]
+    panel::seen(app);
     let Some(desktop) = app.try_state::<Desktop>() else { return };
     if desktop.unread.swap(0, Ordering::Relaxed) != 0 {
         show_unread(app);
     }
 }
 
-/// Puts the unread count everywhere it shows. Without a window that's the tray and the
-/// Dock; the window gets it when it's built.
+/// Puts the unread count everywhere it shows. Without a window that's the tray, the Dock
+/// and the panel; the window gets it when it's built.
 fn show_unread(app: &AppHandle) {
+    #[cfg(windows)]
+    panel::refresh(app);
     let handle = app.clone();
     // All on one thread, each reading the count when it runs, so a stale one never sticks.
     let _ = app.run_on_main_thread(move || apply_unread(&handle));
