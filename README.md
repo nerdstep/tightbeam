@@ -25,6 +25,8 @@ Windows and macOS. Rust + [Tauri](https://tauri.app) for the app, [iroh](https:/
 
 **In the background:** closing the window frees the memory it used, and opening it again builds a new one. If there's a draft in the message box (text, an edit or files not sent yet), closing only hides the window, so the draft is still there. Either way, Tightbeam keeps running in the tray (menu bar on macOS) so messages still arrive, with notifications and an unread count. Quit from the gear menu or the tray icon, or with Cmd+Q on macOS. Opening Tightbeam again brings back the window of the one that's running. Settings (the gear in the header) toggle notifications and start-at-login, which starts it in the tray, and choose the Theme: light or dark as the system has it, or always one of them.
 
+**Panel on the desktop:** on Windows, Settings can also put a small card on the desktop, behind all windows, with the chat at a glance: the other person's name and whether they're there (connected, away with their note, do not disturb, or not connected), "Typing…", how many messages are waiting, and "Nudged you" after a nudge until the window is opened. A nudge also shakes it, unless your do not disturb is on. Unpaired, it says so, and whether it's looking for people nearby. It never shows what a message says, since anyone at the screen can read it, and looking at it doesn't count as reading: the count clears when the window gets focus. A click opens the window. It's off until turned on, starts in the bottom right corner, and docks with ROCI's and Tycho's panels: it goes to their corner, beyond them. Windows draws it directly rather than in a second webview, and draws nothing while it's covered. The window, the drawing and the docking come from Medina's `medina::panel`.
+
 **Updates:** Tightbeam checks GitHub Releases for a new version 30 seconds after it starts, then every 6 hours. It downloads the update in the background and checks the update's signature against the public key in `tauri.conf.json`. A bar across the top of the window then offers to restart into it ("Restart to update"), with a link to the release's notes. Settings has "Check for updates", and "Update automatically" to turn the checks off. Development and test builds never check.
 
 **Privacy:** the app never asks your router to open a port (UPnP is off), never contacts relay or DNS servers, and only advertises private LAN addresses. Its one connection beyond the LAN is the update check, which tells GitHub your IP address and that you use Tightbeam. Messages never leave the LAN.
@@ -49,6 +51,7 @@ src-tauri/src/db.rs       SQLite storage and history paging
 src-tauri/src/files.rs    the file store: files in the data folder, what's kept, what may open
 src-tauri/src/lib.rs      Tauri commands and events; start at login, through Medina's `medina::login`
 src-tauri/src/desktop.rs  tray, opening the window, unread count, notifications, on Medina's `medina::desktop`
+src-tauri/src/panel.rs    the panel on the desktop (Windows): what it says, on Medina's `medina::panel`
 src-tauri/src/updates.rs  automatic updates
 src-tauri/tests/          two real engines on the real network; paging through 50,000 messages
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history

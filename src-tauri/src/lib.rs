@@ -6,6 +6,8 @@ pub mod entry;
 mod files;
 mod idle;
 mod net;
+#[cfg(windows)]
+mod panel;
 mod updates;
 
 use std::{
@@ -422,6 +424,8 @@ struct Prefs {
     start_at_login: Option<bool>,
     /// Automatic update checks. `None` when updates aren't available (dev and test builds).
     updates: Option<bool>,
+    /// The panel on the desktop. `None` where there's none (macOS, so far).
+    panel: Option<bool>,
 }
 
 #[tauri::command]
@@ -430,7 +434,27 @@ fn get_prefs(app: tauri::AppHandle, desktop: State<Desktop>, updates: State<Upda
         notifications: desktop.notifications(),
         start_at_login: (!test_mode()).then(|| login::is_on(&app).unwrap_or(false)),
         updates: updates::available().then(|| updates.auto()),
+        #[cfg(windows)]
+        panel: Some(panel::is_on(&app)),
+        #[cfg(not(windows))]
+        panel: None,
     }
+}
+
+/// Shows the panel on the desktop, or takes it away, and keeps that for the next start.
+/// Async, so the window's thread doesn't wait while the panel's starts or stops.
+#[cfg(windows)]
+#[tauri::command(async)]
+fn set_panel(app: tauri::AppHandle, core: CoreState, on: bool) -> Result<(), String> {
+    panel::set(&app, on).map_err(err)?;
+    core.set_pref("panel", if on { "1" } else { "0" }).map_err(err)
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn set_panel(on: bool) -> Result<(), String> {
+    let _ = on;
+    Err("The panel is only on Windows so far.".into())
 }
 
 #[tauri::command]
@@ -533,6 +557,8 @@ pub fn run() {
 
             app.manage(Desktop::new());
             app.manage(Staging::default());
+            #[cfg(windows)]
+            app.manage(panel::DesktopPanel::default());
             let handle = app.handle().clone();
             let emit: Emit = Arc::new(move |event| {
                 match &event {
@@ -543,17 +569,25 @@ pub fn run() {
                     | Event::Typing
                     | Event::Transfer { .. } => {}
                 }
+                #[cfg(windows)]
+                panel::on_event(&handle, &event);
                 let _ = handle.emit("tightbeam", event);
             });
             let core = tauri::async_runtime::block_on(Core::start_with(dir, emit, loopback))?;
             let notifications = core.pref("notifications")?.as_deref() != Some("0");
             app.state::<Desktop>().set_notifications(notifications);
             app.manage(Updates::new(core.pref("updates")?.as_deref() != Some("0")));
+            #[cfg(windows)]
+            let has_panel = core.pref("panel")?.as_deref() == Some("1");
             idle::watch(core.clone());
             app.manage(core);
             updates::start(app.handle());
 
             desktop::setup_tray(app.handle())?;
+            #[cfg(windows)]
+            if has_panel && let Err(e) = panel::set(app.handle(), true) {
+                eprintln!("showing the panel failed: {e:#}");
+            }
             // Started at login, we stay in the tray, without a window until it's opened.
             if !std::env::args().any(|a| a == MINIMIZED_ARG) {
                 desktop::show_main(app.handle());
@@ -607,6 +641,7 @@ pub fn run() {
             set_notifications,
             set_start_at_login,
             set_auto_updates,
+            set_panel,
             check_for_updates,
             get_update,
             install_update,

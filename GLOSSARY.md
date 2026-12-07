@@ -63,3 +63,9 @@ _Avoid_: chat log, history (for what's shown), feed
 **Draft**:
 What's in the message box and not sent yet: text, an edit in progress, or files waiting to go. Closing the window keeps it.
 _Avoid_: unsent message, pending message
+
+### On the desktop
+
+**Panel**:
+The small card on the desktop, behind all windows, that shows the chat at a glance: the peer's name and whether they're there, "Typing…", how many messages are unread, and a nudge until the window is opened. Never a message's text. Windows only, and off until turned on.
+_Avoid_: overlay, widget, strip

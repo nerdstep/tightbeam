@@ -3047,14 +3047,15 @@ dependencies = [
 
 [[package]]
 name = "medina"
-version = "0.8.0"
-source = "git+https://github.com/nerdstep/medina?tag=v0.8.0#cb1f69b045590bc3b7e2853c074ac646244ff906"
+version = "0.10.0"
+source = "git+https://github.com/nerdstep/medina?tag=v0.10.0#b6550c368a32a074f4bc273b1658fcbe58bd762a"
 dependencies = [
  "anyhow",
  "serde",
  "serde_json",
  "tauri",
  "tauri-plugin-autostart",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
