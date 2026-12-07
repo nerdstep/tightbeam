@@ -939,6 +939,29 @@ async fn clearing_one_side_leaves_the_other_and_numbering_carries_on() {
     assert_eq!(bob.texts(), ["fresh start"]);
 }
 
+#[tokio::test(start_paused = true)]
+async fn clearing_erases_what_was_written_before_this_pairing() {
+    let world = World::new();
+    let (alice, bob) = (world.start("alice", "Alice").await, world.start("bob", "Bob").await);
+    world.pair(&alice, &bob).await;
+    alice.send_message("delivered", None, None).unwrap();
+    until("delivered", || alice.status().peer_has == 1).await;
+    let bob = strand(&world, &alice, bob, || {
+        alice.send_message("never sent", None, None).unwrap();
+    })
+    .await;
+    assert_eq!(alice.status().unsent, [(2, 2)]);
+
+    // Bob is off again, so her next one waits for him.
+    bob.stop().await;
+    until("alice notices", || !alice.status().connected).await;
+    alice.send_message("on its way", None, None).unwrap();
+
+    alice.clear_history().unwrap();
+    assert_eq!(alice.texts(), ["on its way"], "only what he's still going to get stays");
+    assert!(alice.status().unsent.is_empty(), "nothing left to send again");
+}
+
 // ---- Presence ------------------------------------------------------------------------
 
 #[tokio::test(start_paused = true)]

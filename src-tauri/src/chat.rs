@@ -800,14 +800,17 @@ impl Core {
     }
 
     /// Erases the conversation on this computer; the peer keeps their copy. My messages
-    /// they haven't received yet stay, so they still get delivered. Sequence numbers
-    /// carry on as before, so sync never asks for the erased messages again.
+    /// they haven't received yet stay, so they still get delivered: those since pairing
+    /// with them, as nothing older goes to them. Sequence numbers carry on as before, so
+    /// sync never asks for the erased messages again.
     pub fn clear_history(&self) -> Result<()> {
-        let keep_after = self.peer_id().map(|_| self.state().peer_has);
+        let keep_after = self.peer_id().map(|_| {
+            let st = self.state();
+            st.peer_has.max(st.shared_after)
+        });
         self.db().clear(&self.id(), keep_after)?;
-        // Unsent messages that were erased are no longer anything to send again.
-        let unsent = ranges_after(&self.state().unsent, keep_after);
-        self.set_unsent(unsent)?;
+        // Everything unsent is from before this pairing, so it's erased now.
+        self.set_unsent(Vec::new())?;
         self.prune_files();
         Ok(())
     }
@@ -1769,16 +1772,6 @@ fn merged(mut ranges: Vec<(u64, u64)>) -> Vec<(u64, u64)> {
     joined
 }
 
-/// The parts of `ranges` above `after`; nothing when `after` is `None`.
-fn ranges_after(ranges: &[(u64, u64)], after: Option<u64>) -> Vec<(u64, u64)> {
-    let Some(after) = after else { return Vec::new() };
-    ranges
-        .iter()
-        .filter(|(_, to)| *to > after)
-        .map(|&(from, to)| (from.max(after + 1), to))
-        .collect()
-}
-
 /// Reports a transfer's progress to the UI, a few times a second. Dropping it says the
 /// transfer is over, done or not, so a broken one doesn't look stuck.
 struct Progress {
@@ -1893,10 +1886,6 @@ mod tests {
         assert_eq!(ranges_text(&ranges), "5-9,12-12");
         assert_eq!(ranges_from(Some(&ranges_text(&ranges))), ranges);
         assert!(ranges_from(None).is_empty());
-        // What's left after clearing.
-        assert_eq!(ranges_after(&ranges, Some(6)), [(7, 9), (12, 12)]);
-        assert_eq!(ranges_after(&ranges, Some(12)), []);
-        assert_eq!(ranges_after(&ranges, None), []);
     }
 
     #[test]
