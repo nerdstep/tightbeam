@@ -65,6 +65,15 @@ New frame types or message kinds. The per-author append-only log stays as it is:
 - [ ] **Check the built files before upload.** On macOS: a valid signature, the Local Network keys in `Info.plist`, and the version string. On Windows: the installer's version.
 - [ ] **Mac builds of any branch from Actions** (manual run, `.dmg` attached to the run), replacing the SSH build.
   - Building over SSH remains for one-off Mac builds of unreleased branches.
+- [ ] **A panel on the desktop,** as ROCI and Tycho have: a small strip behind all windows that shows the chat at a glance, without opening the window. Off until someone turns it on. Windows first.
+  - **What it shows:** the peer's name and whether they're there (connected, away with their note, or out of reach), how many messages are waiting, and a nudge when one comes in. To decide: whether "Typing…" belongs on it, and whether a nudge moves it or only marks it.
+  - **No message text.** It sits on the desktop, where anyone at the screen can read it, so it has the count and not the words. A vanishing message would otherwise outlive itself there, as it would in a notification.
+  - **Looking at it isn't reading.** The count clears when the window gets focus, as now, and the peer's seen receipt goes out then.
+  - **A click opens the window.** ROCI's lets clicks through and Tycho's takes them, so this follows Tycho's.
+  - **Windows draws it directly,** as in both. A second webview would cost well over 100 MB, and this is the part that's always there. Nothing is drawn while it's covered.
+  - **It docks with the others.** Tycho's finds ROCI's overlay and sits above it. A third one needs an order that all three agree on.
+  - **The shared part goes into [Medina](https://github.com/nerdstep/medina) first.** Tycho's panel began as a copy of ROCI's overlay, and its plan says a shared crate is worth it once a third app wants one. This is the third.
+  - **macOS has no answer yet.** The menu bar icon and the Dock badge already show unread messages there.
 - [ ] **Off-network chat, opt-in.** Enable iroh's relay servers so peers can reach each other off the LAN. Messages stay end-to-end encrypted, but the relay operator can see that the two endpoints talk. Off by default, with a clear setting.
 
 ## Later
