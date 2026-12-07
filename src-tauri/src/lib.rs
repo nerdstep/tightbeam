@@ -16,8 +16,9 @@ use std::{
 
 use chat::{ConnectionInfo, Core, Emit, Event, NewFile, Status};
 use db::{Cursor, Hit, Message, Page};
-use desktop::{Desktop, MAIN_WINDOW, MINIMIZED_ARG};
+use desktop::{Desktop, MAIN_WINDOW};
 use entry::{MAX_FILE_BYTES, Ref};
+use medina::login::MINIMIZED_ARG;
 use serde::Serialize;
 use tauri::{
     Emitter, Manager, RunEvent, State, WindowEvent,
@@ -612,19 +613,21 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Tightbeam")
-        .run(|app, event| match event {
+        .run(|app, event| {
             // The last window closed. The app keeps running in the tray so messages still
             // arrive. Quitting (the tray, the settings menu) and restarting into an update
             // come with a code; Cmd+Q on macOS goes straight to `Exit`.
-            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-            // macOS: clicking the Dock icon while the window is closed.
-            #[cfg(target_os = "macos")]
-            RunEvent::Reopen { .. } => desktop::show_main(app),
-            RunEvent::Exit => {
-                if let Some(core) = app.try_state::<Arc<Core>>() {
-                    tauri::async_runtime::block_on(core.shutdown());
+            medina::desktop::stay_in_tray(&event);
+            match event {
+                // macOS: clicking the Dock icon while the window is closed.
+                #[cfg(target_os = "macos")]
+                RunEvent::Reopen { .. } => desktop::show_main(app),
+                RunEvent::Exit => {
+                    if let Some(core) = app.try_state::<Arc<Core>>() {
+                        tauri::async_runtime::block_on(core.shutdown());
+                    }
                 }
+                _ => {}
             }
-            _ => {}
         });
 }

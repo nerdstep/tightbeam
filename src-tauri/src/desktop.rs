@@ -1,6 +1,7 @@
 //! Desktop integration: the tray icon, the window it opens, the unread count (title, tray
 //! tooltip, Dock badge / taskbar dot), notifications, nudges, and when messages count as
-//! seen. Lives in Rust so it keeps working while there's no window.
+//! seen. Lives in Rust so it keeps working while there's no window. The parts every app
+//! has come from `medina::desktop`.
 //!
 //! Closing the window destroys it, which frees the webview's memory, and opening it builds
 //! a new one. With a draft in it, closing only hides it, so the draft isn't lost. Either
@@ -14,20 +15,17 @@ use std::{
     time::{Duration, Instant},
 };
 
+use anyhow::Context;
+pub use medina::desktop::MAIN_WINDOW;
+use medina::desktop::{self, ALERT, Corner, with_dot};
 use tauri::{
     AppHandle, Manager, UserAttentionType, WebviewWindow, WebviewWindowBuilder,
-    menu::{Menu, MenuItem},
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     webview::PageLoadEvent,
 };
 use tauri_plugin_notification::NotificationExt;
 
 use crate::{chat::Core, db::Message};
 
-pub const MAIN_WINDOW: &str = "main";
-const TRAY: &str = "main";
-/// Passed by "start at login", so the app starts in the tray.
-pub const MINIMIZED_ARG: &str = "--minimized";
 /// Catch-up after being offline can deliver dozens of messages at once.
 const NOTIFY_AT_MOST_EVERY: Duration = Duration::from_secs(4);
 
@@ -37,8 +35,6 @@ pub struct Desktop {
     last_notified: Mutex<Option<Instant>>,
     /// The message box holds a draft, which would be lost with the window.
     draft: AtomicBool,
-    /// Held while opening the window, so two quick clicks don't build two.
-    opening: Mutex<()>,
 }
 
 impl Desktop {
@@ -48,7 +44,6 @@ impl Desktop {
             notifications: AtomicBool::new(true),
             last_notified: Mutex::new(None),
             draft: AtomicBool::new(false),
-            opening: Mutex::new(()),
         }
     }
 
@@ -69,24 +64,13 @@ impl Desktop {
     }
 }
 
-/// Opens the window, building it if it was closed, or brings it to the front.
+/// Opens the window, building it if it was closed, or brings it to the front, then shows
+/// the unread count on it.
 pub fn show_main(app: &AppHandle) {
-    let app = app.clone();
-    // On its own thread: on Windows, building a window inside an event handler deadlocks.
-    std::thread::spawn(move || {
-        let Some(desktop) = app.try_state::<Desktop>() else { return };
-        let _opening = desktop.opening.lock().unwrap();
-        let window = match app.get_webview_window(MAIN_WINDOW) {
-            Some(window) => window,
-            None => match build_main(&app) {
-                Ok(window) => window,
-                Err(e) => return eprintln!("opening the window failed: {e}"),
-            },
-        };
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-        show_unread(&app);
+    desktop::in_background(app, |app| {
+        desktop::open_main(app, build_main).context("opening the window failed")?;
+        show_unread(app);
+        Ok(())
     });
 }
 
@@ -106,33 +90,9 @@ fn build_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .build()
 }
 
+/// "Open Tightbeam" and "Quit Tightbeam", with nothing between. A left click opens too.
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open Tightbeam", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Tightbeam", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
-    let mut tray = TrayIconBuilder::with_id(TRAY)
-        .tooltip("Tightbeam")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "open" => show_main(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_main(tray.app_handle());
-            }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
+    desktop::setup_tray(app, "Tightbeam", &[], show_main, |_, _| {})?;
     Ok(())
 }
 
@@ -228,10 +188,14 @@ fn apply_unread(app: &AppHandle) {
         (format!("Tightbeam ({unread})"), format!("Tightbeam — {unread} unread"))
     };
     // The tray icon gets a dot too: with the window closed there's no taskbar button.
-    if let Some(tray) = app.tray_by_id(TRAY) {
+    if let Some(tray) = desktop::tray(app) {
         let _ = tray.set_tooltip(Some(tooltip));
         if let Some(icon) = app.default_window_icon() {
-            let _ = tray.set_icon(Some(if unread > 0 { with_dot(icon) } else { icon.clone() }));
+            let _ = tray.set_icon(Some(if unread > 0 {
+                with_dot(icon, ALERT, Corner::TopRight)
+            } else {
+                icon.clone()
+            }));
         }
     }
     #[cfg(target_os = "macos")]
@@ -283,15 +247,15 @@ fn notify(app: &AppHandle, title: &str, body: &str, sound: bool) {
     }
 }
 
-const DOT_COLOR: [u8; 3] = [0xe5, 0x48, 0x4d];
-
 /// Coverage (0–1) of a soft-edged disc at pixel (x, y).
+#[cfg(target_os = "windows")]
 fn disc(x: u32, y: u32, center: (f32, f32), radius: f32) -> f32 {
     let distance = ((x as f32 - center.0).powi(2) + (y as f32 - center.1).powi(2)).sqrt();
     (radius - distance + 0.5).clamp(0.0, 1.0)
 }
 
 /// Blends `color` at `alpha` over the RGBA pixel at `i`.
+#[cfg(target_os = "windows")]
 fn blend(rgba: &mut [u8], i: usize, color: [u8; 3], alpha: f32) {
     for c in 0..3 {
         rgba[i + c] = (color[c] as f32 * alpha + rgba[i + c] as f32 * (1.0 - alpha)) as u8;
@@ -299,28 +263,7 @@ fn blend(rgba: &mut [u8], i: usize, color: [u8; 3], alpha: f32) {
     rgba[i + 3] = (alpha * 255.0 + rgba[i + 3] as f32 * (1.0 - alpha)) as u8;
 }
 
-/// The app icon with an unread dot in the top-right corner, ringed so it stands out
-/// against the icon.
-fn with_dot(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
-    let (w, h) = (icon.width(), icon.height());
-    let mut rgba = icon.rgba().to_vec();
-    let radius = w as f32 * 0.24;
-    let ring = (w as f32 * 0.07).max(1.0);
-    let center = (w as f32 - radius - ring, radius + ring);
-    for y in 0..h {
-        for x in 0..w {
-            let i = ((y * w + x) * 4) as usize;
-            let outer = disc(x, y, center, radius + ring);
-            if outer > 0.0 {
-                blend(&mut rgba, i, [0x0b, 0x0d, 0x1a], outer);
-                blend(&mut rgba, i, DOT_COLOR, disc(x, y, center, radius));
-            }
-        }
-    }
-    tauri::image::Image::new_owned(rgba, w, h)
-}
-
-/// A 16×16 dot for the Windows taskbar overlay.
+/// A 16×16 dot for the Windows taskbar overlay, in the tray dot's red.
 #[cfg(target_os = "windows")]
 fn unread_dot() -> tauri::image::Image<'static> {
     const SIZE: u32 = 16;
@@ -329,7 +272,7 @@ fn unread_dot() -> tauri::image::Image<'static> {
     for y in 0..SIZE {
         for x in 0..SIZE {
             let i = ((y * SIZE + x) * 4) as usize;
-            blend(&mut rgba, i, DOT_COLOR, disc(x, y, center, SIZE as f32 / 2.0 - 0.5));
+            blend(&mut rgba, i, ALERT, disc(x, y, center, SIZE as f32 / 2.0 - 0.5));
         }
     }
     tauri::image::Image::new_owned(rgba, SIZE, SIZE)
