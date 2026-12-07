@@ -1,14 +1,14 @@
 // Search: a bar under the header, and the matches over the transcript. Picking a match
 // closes search and scrolls to that message.
 
+import { Button } from '@nerdstep/medina/ui/button'
+import { Spinner } from '@nerdstep/medina/ui/spinner'
 import { shallow, useSelector } from '@tanstack/react-store'
 import { SearchIcon, XIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 
 import type { Hit } from '@/api'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Spinner } from '@/components/ui/spinner'
 import { namer, peopleKey } from '@/people'
 import { actionInSnippet } from '@/reading'
 import { closeSearch, reveal, setSearchActive, setSearchQuery, store } from '@/store'

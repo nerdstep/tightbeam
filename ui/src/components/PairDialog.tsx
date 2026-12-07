@@ -1,4 +1,3 @@
-import { api, type PairPrompt } from '@/api'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -8,7 +7,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from '@nerdstep/medina/ui/alert-dialog'
+
+import { api, type PairPrompt } from '@/api'
 import { run } from '@/store'
 
 /** Pairing in progress, either direction. Both sides show the same code. Esc declines. */

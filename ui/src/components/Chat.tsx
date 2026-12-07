@@ -1,3 +1,21 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@nerdstep/medina/ui/alert-dialog'
+import { Button } from '@nerdstep/medina/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@nerdstep/medina/ui/dropdown-menu'
+import { Spinner } from '@nerdstep/medina/ui/spinner'
 import { shallow, useSelector } from '@tanstack/react-store'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
@@ -22,24 +40,7 @@ import { NoteCard } from '@/components/Notice'
 import { SearchBar, SearchResults } from '@/components/Search'
 import { SettingsMenu } from '@/components/SettingsMenu'
 import { StatusDialog } from '@/components/StatusDialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Bubble, BubbleContent, BubbleReactions } from '@/components/ui/bubble'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { Marker } from '@/components/ui/marker'
 import { Message, MessageContent, MessageFooter } from '@/components/ui/message'
 import {
@@ -50,7 +51,6 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
 } from '@/components/ui/message-scroller'
-import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDuration, formatUntil } from '@/lib/duration'
 import { namer, peopleKey } from '@/people'

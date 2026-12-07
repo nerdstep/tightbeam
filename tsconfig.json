@@ -1,18 +1,7 @@
 {
+  "extends": "@nerdstep/medina/config/tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx",
-    "types": ["vite/client", "node", "bun"],
-    "paths": { "@/*": ["./ui/src/*"] },
-    "strict": true,
-    "noEmit": true,
-    "isolatedModules": true,
-    "skipLibCheck": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "paths": { "@/*": ["./ui/src/*"] }
   },
   "include": ["ui/src", "vite.config.ts"]
 }

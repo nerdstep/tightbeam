@@ -2,12 +2,12 @@
 // the full-size viewer, and the pictures waiting in the message box.
 
 import { Dialog } from '@base-ui/react/dialog'
+import { Button } from '@nerdstep/medina/ui/button'
 import { useSelector } from '@tanstack/react-store'
 import { DownloadIcon, ExternalLinkIcon, FileIcon, FolderOpenIcon, XIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { api, type Attachment } from '@/api'
-import { Button } from '@/components/ui/button'
 import { fitWithin, formatBytes } from '@/lib/files'
 import { run, setViewing, store, unstageFile } from '@/store'
 
@@ -165,7 +165,8 @@ export function Viewer() {
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/85 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <Dialog.Popup
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 outline-none"
+          // `dark`, since the backdrop is black in light mode too.
+          className="dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 outline-none"
           // Clicking around the picture closes it.
           onClick={(e) => e.target === e.currentTarget && setViewing(null)}
         >
@@ -182,17 +183,13 @@ export function Viewer() {
                   {viewing.name} · {formatBytes(viewing.size)}
                 </span>
                 {viewing.openable && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void run(api.openFile(viewing.hash))}
-                  >
+                  <Button size="sm" onClick={() => void run(api.openFile(viewing.hash))}>
                     <ExternalLinkIcon />
                     Open
                   </Button>
                 )}
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
                   onClick={() => void run(api.saveFileCopy(viewing.hash))}
                 >
@@ -200,16 +197,14 @@ export function Viewer() {
                   {SAVE_A_COPY}
                 </Button>
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
                   onClick={() => void run(api.showFile(viewing.hash))}
                 >
                   <FolderOpenIcon />
                   {SHOW_IN_FOLDER}
                 </Button>
-                <Dialog.Close
-                  render={<Button variant="secondary" size="icon-sm" aria-label="Close" />}
-                >
+                <Dialog.Close render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}>
                   <XIcon />
                 </Dialog.Close>
               </div>
@@ -240,10 +235,11 @@ export function StagedFiles({ sending }: { sending: boolean }) {
           {!sending && (
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               size="icon-xs"
-              // Inside the corner: the scrolling list would clip it outside.
-              className="absolute top-1 right-1 rounded-full shadow"
+              // Inside the corner: the scrolling list would clip it outside. Filled in dark
+              // too, where an outline button is see-through, since it sits on a picture.
+              className="absolute top-1 right-1 rounded-full shadow dark:bg-background dark:hover:bg-muted"
               aria-label={`Remove ${s.name}`}
               onClick={() => unstageFile(s.id)}
             >

@@ -1,8 +1,10 @@
-import { Settings2Icon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-
-import { api, type Prefs } from '@/api'
-import { Button } from '@/components/ui/button'
+import { ColorSchemeMenu } from '@nerdstep/medina/shell/color-scheme-menu'
+import {
+  AutoUpdateItem,
+  CheckForUpdatesItem,
+  StartAtLoginItem,
+} from '@nerdstep/medina/shell/settings-items'
+import { Button } from '@nerdstep/medina/ui/button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -12,33 +14,22 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@nerdstep/medina/ui/dropdown-menu'
+import { Settings2Icon } from 'lucide-react'
+import { useEffect, useState } from 'react'
+
+import { api, type Prefs } from '@/api'
 import { run, setUpdate } from '@/store'
 
-const CHECK_LABEL = {
-  idle: 'Check for updates',
-  checking: 'Checking…',
-  current: 'Up to date',
-  ready: 'Update ready',
-}
-
-/** Checks now. The menu stays open to show the result; a found update shows the update bar. */
-function CheckForUpdates() {
-  const [state, setState] = useState<keyof typeof CHECK_LABEL>('idle')
-
-  const check = async () => {
-    setState('checking')
-    const found = await run(api.checkForUpdates())
-    if (found === undefined) return setState('idle') // failed; the error shows in the banner
-    if (found) setUpdate(found)
-    setState(found ? 'ready' : 'current')
-  }
-
-  return (
-    <DropdownMenuItem closeOnClick={false} disabled={state !== 'idle'} onClick={() => void check()}>
-      {CHECK_LABEL[state]}
-    </DropdownMenuItem>
-  )
+/**
+ * Checks now. A found update shows the update bar. A failure shows in the notice banner, and the
+ * item goes back to "Check for updates".
+ */
+async function checkForUpdates() {
+  const found = await run(api.checkForUpdates())
+  if (found === undefined) return undefined
+  if (found) setUpdate(found)
+  return found !== null
 }
 
 /** The gear menu in the header. `onUnpair` adds an Unpair item (chat screen only). */
@@ -73,23 +64,20 @@ export function SettingsMenu({ onUnpair }: { onUnpair?: () => void }) {
           Notifications
         </DropdownMenuCheckboxItem>
         {prefs?.start_at_login != null && (
-          <DropdownMenuCheckboxItem
+          <StartAtLoginItem
             checked={prefs.start_at_login}
-            onCheckedChange={(on) => update({ start_at_login: on }, api.setStartAtLogin(on))}
-          >
-            Start at login
-          </DropdownMenuCheckboxItem>
+            onChange={(on) => update({ start_at_login: on }, api.setStartAtLogin(on))}
+          />
         )}
+        <ColorSchemeMenu />
         {prefs?.updates != null && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuCheckboxItem
+            <AutoUpdateItem
               checked={prefs.updates}
-              onCheckedChange={(on) => update({ updates: on }, api.setAutoUpdates(on))}
-            >
-              Automatic updates
-            </DropdownMenuCheckboxItem>
-            <CheckForUpdates />
+              onChange={(on) => update({ updates: on }, api.setAutoUpdates(on))}
+            />
+            <CheckForUpdatesItem onCheck={checkForUpdates} />
           </>
         )}
         {onUnpair && (

@@ -1,3 +1,5 @@
+// Tightbeam: Medina's button, which the apps share; `shadcn add` writes `@/components/ui/button`.
+import { Button } from '@nerdstep/medina/ui/button'
 import {
   MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,
@@ -7,8 +9,6 @@ import {
 import { cn } from 'cn'
 import { ArrowDownIcon } from 'lucide-react'
 import * as React from 'react'
-
-import { Button } from '@/components/ui/button'
 
 function MessageScrollerProvider(
   props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>,
@@ -88,7 +88,9 @@ function MessageScrollerButton({
   className,
   children,
   render,
-  variant = 'secondary',
+  // Tightbeam: not upstream's `secondary`, which is orange here and brings an orange focus
+  // ring. The classes below set the fill, so `default` only adds the theme's ring.
+  variant = 'default',
   size = 'icon-sm',
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Button> &

@@ -4,6 +4,11 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 
 ## Unreleased
 
+- On a Mac, Tightbeam now needs macOS 15.3 or later.
+- Settings has a Theme: Light, Dark, or System to follow your computer as before.
+- When an update is ready, the bar at the top is calmer: it's the color of a card instead of teal, with a teal button that says "Restart to update" instead of "Restart". Under a picture you've opened, Open stands out from the other buttons.
+- In Settings, "Automatic updates" is now called "Update automatically". It does the same thing.
+
 ## 0.8.0 — 2026-12-04
 
 - Replies, quotes and search show /me messages the way the conversation does ("Alex waves"), instead of the raw text. A quote of a deleted message says "Message deleted", as the message itself does.

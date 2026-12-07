@@ -1,13 +1,19 @@
+import { Button } from '@nerdstep/medina/ui/button'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@nerdstep/medina/ui/empty'
+import { Spinner } from '@nerdstep/medina/ui/spinner'
 import { shallow, useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
 
 import { api } from '@/api'
 import { SettingsMenu } from '@/components/SettingsMenu'
-import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '@/components/ui/item'
-import { Spinner } from '@/components/ui/spinner'
 import { run, store } from '@/store'
 
 /** Not paired yet: show who's nearby. */
