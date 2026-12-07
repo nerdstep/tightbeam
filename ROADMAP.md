@@ -59,9 +59,9 @@ New frame types or message kinds. The per-author append-only log stays as it is:
 - [ ] **Remove from this computer.** An action on a received file that frees its space on this side only: the message stays and shows "Removed from this computer", and it isn't fetched again. Also a deliberate way to take a file out of the data folder, which today makes the app fetch it again. Nothing is cleared automatically, and never on the other side.
 - [x] **Automatic builds.** GitHub Actions (free for public repos, macOS included):
   - `ci.yml` runs the UI checks, plus rustfmt, clippy and the tests on Windows and macOS, for each push to main and each pull request.
-  - `release.yml` runs CI on the tagged commit, then builds the Windows installer and the macOS `.dmg` into a draft release when a `v*` tag is pushed (`scripts/release.ps1`). The release text comes from `CHANGELOG.md`.
-  - Dependabot sends monthly update PRs, including for the actions, which are pinned to commit hashes.
-- [ ] **Pre-release channel.** Tags like `v0.2.0-beta.1` publish as pre-releases, which the updater ignores, so a build can be tried by hand before it reaches everyone. `release.ps1` needs to accept that version format.
+  - `release.yml` runs CI on the tagged commit, then builds the Windows installer and the macOS `.dmg` into a draft release when a `v*` tag is pushed (`bun run release`). The release text comes from `CHANGELOG.md`.
+  - Dependabot sends monthly update PRs. The actions are pinned to commit hashes in Medina's workflows, which Tightbeam's call.
+- [ ] **Pre-release channel.** Tags like `v0.2.0-beta.1` publish as pre-releases, which the updater ignores, so a build can be tried by hand before it reaches everyone. Medina's `release.ps1` needs to accept that version format.
 - [ ] **Check the built files before upload.** On macOS: a valid signature, the Local Network keys in `Info.plist`, and the version string. On Windows: the installer's version.
 - [ ] **Mac builds of any branch from Actions** (manual run, `.dmg` attached to the run), replacing the SSH build.
   - Building over SSH remains for one-off Mac builds of unreleased branches.
