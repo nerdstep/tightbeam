@@ -7,10 +7,8 @@ name: Release
 # Started by hand, it's a dry run: it builds both from the branch it's started on and releases
 # nothing.
 on:
-  # TEMPORARY, to try the workflow before it's on main: a push to this branch, as a dry run.
   push:
     tags: ['v*']
-    branches: [medina-m4]
   workflow_dispatch:
 
 permissions:
@@ -29,12 +27,12 @@ jobs:
     permissions:
       contents: write
     # What every app does with a version tag.
-    uses: nerdstep/medina/.github/workflows/release.yml@77d489a9ad3dad2dd3238657b874d4dae2539ba0
+    uses: nerdstep/medina/.github/workflows/release.yml@v0.8.0
     with:
       name: Tightbeam
       # macos-latest is Apple Silicon, which is all Tightbeam targets.
       os: '["windows-latest", "macos-latest"]'
-      dry-run: true
+      dry-run: ${{ github.event_name != 'push' }}
     secrets:
       # The updater's key and its password.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

@@ -88,16 +88,20 @@ For the Rust, in `src-tauri`: `cargo fmt` and `cargo clippy --all-targets`. CI r
 ## Releases
 
 ```powershell
-.\scripts\release.ps1 0.2.0
+bun run release 0.9.0
 ```
 
 First, add what changed under `## Unreleased` in `CHANGELOG.md`, push, and let CI pass. The script checks for all three.
 
-It then moves the Unreleased entries under the new version and sets the version in `src-tauri/Cargo.toml`, the only place it's stored (`tauri.conf.json` falls back to it). Finally it commits, tags `v0.2.0` and pushes.
+It then moves the Unreleased entries under the new version and sets the version in `src-tauri/Cargo.toml`, the only place it's stored (`tauri.conf.json` falls back to it). Finally it commits, tags `v0.9.0` and pushes. With `-DryRun` on the end, it shows the commit it would make and puts the files back.
 
 The tag starts the Release workflow. It runs CI on the tagged commit, then builds the Windows installer and the macOS app (Apple Silicon, `.dmg`) into a draft release on GitHub. The draft's text is that version's changelog section plus the install steps in `.github/release-footer.md`. Check the draft, then publish it.
 
-Dependabot opens a pull request each month for dependency updates. The GitHub Actions in the workflows are pinned to exact commits, and Dependabot updates those too.
+Started by hand (`gh workflow run release.yml`), the same workflow is a dry run: it builds both from the branch it's started on, keeps them with the run, and releases nothing.
+
+The script and the steps of both workflows come from [Medina](https://github.com/nerdstep/medina), which Tightbeam shares with its sibling apps. `.github/workflows/ci.yml` and `release.yml` here say when they run and what's Tightbeam's: the systems, the `src-tauri` folder and the test that macOS skips.
+
+Dependabot opens a pull request each month for dependency updates. The GitHub Actions are pinned to exact commits in Medina's workflows, where Medina's own Dependabot updates them.
 
 CI signs the update files with the updater's private key. It reads the key from the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; `src-tauri/tauri.release.conf.json` turns signing on. Local and SSH builds skip the update files, so they don't need the key. Keep a backup of the key. Without it, installed copies can't update, and every install has to be replaced by hand.
 

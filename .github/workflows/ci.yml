@@ -20,7 +20,7 @@ jobs:
   ci:
     name: CI
     # The checks all the apps share: the UI's, then the Rust ones on Windows and macOS.
-    uses: nerdstep/medina/.github/workflows/ci.yml@77d489a9ad3dad2dd3238657b874d4dae2539ba0
+    uses: nerdstep/medina/.github/workflows/ci.yml@v0.8.0
     with:
       rust-directory: src-tauri
       # GitHub's macOS VMs don't deliver mDNS multicast, so the two-peer test can't find its

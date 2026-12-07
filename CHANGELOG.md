@@ -1,6 +1,6 @@
 # Changelog
 
-Changes people using Tightbeam will notice. Add a line under **Unreleased** as they land. `scripts/release.ps1` renames that section to the new version, and the version's section becomes the text of its GitHub release.
+Changes people using Tightbeam will notice. Add a line under **Unreleased** as they land. `bun run release` renames that section to the new version, and the version's section becomes the text of its GitHub release.
 
 ## Unreleased
 
