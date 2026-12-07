@@ -10,7 +10,7 @@ In `src/lib.rs`, marked `Tightbeam:`. Whenever the endpoint's addresses change, 
 
 Without it, swarm-discovery joins the mDNS group once, on the adapter the system calls the default. On a Windows PC with Hyper-V, WSL or Windows Sandbox turned on, that's a virtual adapter and not the Wi-Fi. Tightbeam there hears nobody on the network and answers nobody, so neither computer lists the other, though both are on the same Wi-Fi.
 
-Seen between a Windows PC and a Mac on 0.8.0. With the virtual adapter turned off, they found each other at once.
+Seen between a Windows PC and a Mac on 0.8.0. With the virtual adapter turned off, they found each other at once. With it on, `nearby` built on the published crate missed the Mac three times out of three, and built on this copy found it three times out of three.
 
 ## When it goes
 
