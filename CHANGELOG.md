@@ -4,6 +4,8 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 
 ## Unreleased
 
+- Tightbeam's icon now has the same plain dark background and the same orange as ROCI's and Tycho's icons.
+
 ## 0.9.0 (2026-12-07)
 
 - On Windows, a panel on the desktop can show the chat at a glance, behind your windows: who you're paired with and whether they're there, when they're typing, how many messages are waiting, and "Nudged you" after a nudge, with a little shake. It never shows what a message says. Click it to open Tightbeam. Turn it on in Settings with "Panel on the desktop". If ROCI's or Tycho's panel is on the desktop too, it lines up with them in their corner.
