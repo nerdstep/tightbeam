@@ -47,8 +47,8 @@ src-tauri/src/clock.rs    wall-clock time, which tests move with tokio's paused 
 src-tauri/src/entry.rs    log entries: each kind, its wire form, admission of a peer's
 src-tauri/src/db.rs       SQLite storage and history paging
 src-tauri/src/files.rs    the file store: files in the data folder, what's kept, what may open
-src-tauri/src/lib.rs      Tauri commands and events
-src-tauri/src/desktop.rs  tray, opening the window, unread count, notifications
+src-tauri/src/lib.rs      Tauri commands and events; start at login, through Medina's `medina::login`
+src-tauri/src/desktop.rs  tray, opening the window, unread count, notifications, on Medina's `medina::desktop`
 src-tauri/src/updates.rs  automatic updates
 src-tauri/tests/          two real engines on the real network; paging through 50,000 messages
 src-tauri/examples/seed.rs  fills two test profiles with a long synthetic history
