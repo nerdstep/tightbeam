@@ -11,7 +11,8 @@
     "lint:md": "markdownlint-cli2",
     "check": "tsc --noEmit && oxlint && oxfmt --check ui vite.config.ts oxfmt.config.ts && markdownlint-cli2",
     "test": "bun test ui",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "release": "pwsh -NoProfile -File node_modules/@nerdstep/medina/scripts/release.ps1 -Name Tightbeam"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
