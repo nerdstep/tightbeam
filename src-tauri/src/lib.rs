@@ -16,15 +16,15 @@ use std::{
 
 use chat::{ConnectionInfo, Core, Emit, Event, NewFile, Status};
 use db::{Cursor, Hit, Message, Page};
-use desktop::{Desktop, MAIN_WINDOW, MINIMIZED_ARG};
+use desktop::{Desktop, MAIN_WINDOW};
 use entry::{MAX_FILE_BYTES, Ref};
+use medina::login::{self, MINIMIZED_ARG};
 use serde::Serialize;
 use tauri::{
     Emitter, Manager, RunEvent, State, WindowEvent,
     http::{Response, StatusCode, header},
     ipc::InvokeBody,
 };
-use tauri_plugin_autostart::{MacosLauncher, ManagerExt as _};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::StateFlags;
@@ -421,7 +421,7 @@ struct Prefs {
 fn get_prefs(app: tauri::AppHandle, desktop: State<Desktop>, updates: State<Updates>) -> Prefs {
     Prefs {
         notifications: desktop.notifications(),
-        start_at_login: (!test_mode()).then(|| app.autolaunch().is_enabled().unwrap_or(false)),
+        start_at_login: (!test_mode()).then(|| login::is_on(&app).unwrap_or(false)),
         updates: updates::available().then(|| updates.auto()),
     }
 }
@@ -464,8 +464,7 @@ fn set_start_at_login(app: tauri::AppHandle, on: bool) -> Result<(), String> {
     if test_mode() {
         return Err("start at login is off in test mode".into());
     }
-    let autolaunch = app.autolaunch();
-    if on { autolaunch.enable() } else { autolaunch.disable() }.map_err(err)
+    login::set(&app, on).map(drop).map_err(err)
 }
 
 /// Whether the message box holds a draft. While it does, closing the window only hides it.
@@ -501,10 +500,7 @@ pub fn run() {
                     .with_state_flags(WINDOW_STATE)
                     .build(),
             )
-            .plugin(tauri_plugin_autostart::init(
-                MacosLauncher::LaunchAgent,
-                Some(vec![MINIMIZED_ARG]),
-            ));
+            .plugin(login::plugin());
     }
 
     builder
@@ -612,19 +608,21 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Tightbeam")
-        .run(|app, event| match event {
+        .run(|app, event| {
             // The last window closed. The app keeps running in the tray so messages still
             // arrive. Quitting (the tray, the settings menu) and restarting into an update
             // come with a code; Cmd+Q on macOS goes straight to `Exit`.
-            RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
-            // macOS: clicking the Dock icon while the window is closed.
-            #[cfg(target_os = "macos")]
-            RunEvent::Reopen { .. } => desktop::show_main(app),
-            RunEvent::Exit => {
-                if let Some(core) = app.try_state::<Arc<Core>>() {
-                    tauri::async_runtime::block_on(core.shutdown());
+            medina::desktop::stay_in_tray(&event);
+            match event {
+                // macOS: clicking the Dock icon while the window is closed.
+                #[cfg(target_os = "macos")]
+                RunEvent::Reopen { .. } => desktop::show_main(app),
+                RunEvent::Exit => {
+                    if let Some(core) = app.try_state::<Arc<Core>>() {
+                        tauri::async_runtime::block_on(core.shutdown());
+                    }
                 }
+                _ => {}
             }
-            _ => {}
         });
 }

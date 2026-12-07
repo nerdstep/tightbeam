@@ -6,7 +6,7 @@
       "name": "tightbeam",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
-        "@nerdstep/medina": "github:nerdstep/medina#v0.6.0",
+        "@nerdstep/medina": "github:nerdstep/medina#v0.7.0",
         "@shadcn/react": "^0.3.1",
         "@tanstack/react-store": "^0.11.4",
         "@tanstack/react-virtual": "^3.14.31",
@@ -128,7 +128,7 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.4.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.4.0", "zod": "^4.2.0" } }, "sha512-rgR9yxSaAJ+bcsi/XroT/S2AfPiIWloXAnrdfYSCms9ivVju0ishu/wW0J21Ho6+ZOR1r7RyeRbjiRuF87ix5Q=="],
 
-    "@nerdstep/medina": ["@nerdstep/medina@github:nerdstep/medina#25a3708", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/dm-sans": "^5.3.0", "@fontsource-variable/oxanium": "^5.3.0", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.87.0", "shadcn": "^4.24.0", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@tailwindcss/vite": "^4.3.5", "@vitejs/plugin-react": "^6.3.0", "react": "^19.3.1", "react-dom": "^19.3.1", "tailwindcss": "^4.3.5", "vite": "^8.4.0" } }, "nerdstep-medina-25a3708", "sha512-PUnAfus/mUbL0bn5sxbFuhLhyFBfk9eLReQsvsQkm18YrefJemom1T9WhUfvYixgIjo3deSZQmFOVtVdT6Fm8A=="],
+    "@nerdstep/medina": ["@nerdstep/medina@github:nerdstep/medina#6f559bd", { "dependencies": { "@base-ui/react": "^1.9.0", "@fontsource-variable/dm-sans": "^5.3.0", "@fontsource-variable/oxanium": "^5.3.0", "class-variance-authority": "^0.7.1", "cn": "^0.5.2", "lucide-react": "^1.87.0", "shadcn": "^4.24.0", "tw-animate-css": "^1.4.0" }, "peerDependencies": { "@tailwindcss/vite": "^4.3.5", "@vitejs/plugin-react": "^6.3.0", "react": "^19.3.1", "react-dom": "^19.3.1", "tailwindcss": "^4.3.5", "vite": "^8.4.0" } }, "nerdstep-medina-6f559bd", "sha512-5S04b8JGkFwwjNBT/a2rz1IFJtJJpqCgDb4SHqKoMjFeH8TyWtmQ/xfrMPE2m9XmyskWnBL4zEjrtcEFeot5AQ=="],
 
     "@nodelib/fs.scandir": ["@nodelib/fs.scandir@2.1.5", "", { "dependencies": { "@nodelib/fs.stat": "2.0.5", "run-parallel": "^1.1.9" } }, "sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g=="],
 
