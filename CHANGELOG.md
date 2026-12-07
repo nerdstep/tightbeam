@@ -9,6 +9,8 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 - When an update is ready, the bar at the top is calmer: it's the color of a card instead of teal, with a teal button that says "Restart to update" instead of "Restart". Under a picture you've opened, Open stands out from the other buttons.
 - In Settings, "Automatic updates" is now called "Update automatically". It does the same thing.
 - Tightbeam now finds the other person from a Windows PC that has Hyper-V, WSL, Windows Sandbox or a VPN. It was listening on the wrong network adapter there, so both computers kept saying "Looking for people nearby".
+- A message that was still waiting when you unpaired now says "not sent" after you pair again, with a Send again button beside it. Send again sends it as a new message and takes the old one out of the conversation. Any message from before you paired can be sent again from its ⋯ menu.
+- Messages from before you paired no longer say "delivered" or "seen" because a newer message was. They show no receipt now, since pairing again doesn't send them.
 
 ## 0.8.0 — 2026-12-04
 

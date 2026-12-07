@@ -14,6 +14,7 @@ import {
   messageKey,
   prepend,
   refOf,
+  remove,
   update,
 } from './transcript'
 
@@ -172,5 +173,28 @@ describe('updates', () => {
 
   test('of messages not loaded change nothing', () => {
     expect(keys(update(t, msg('c', 1)))).toEqual(['a:1', 'b:1'])
+  })
+})
+
+describe('removing a message', () => {
+  const original = msg('a', 1)
+  const reply = msg('b', 1, 2, { reply_to: quote(original) })
+  const t = fromPage({ messages: [original, reply], has_more: false })
+
+  test('drops its row, and the quotes of it show it as not here', () => {
+    const after = remove(t, original)
+    expect(keys(after)).toEqual(['b:1'])
+    expect(find(after, original)).toBeUndefined()
+    const shown = find(after, reply)?.reply_to
+    expect(shown).toMatchObject({ text: null, hlc: null, deleted: false })
+    expect(shown && targetOf(shown)).toBeNull()
+  })
+
+  test('it can arrive again as new', () => {
+    expect(keys(add(remove(t, original), msg('a', 1, 9)))).toEqual(['b:1', 'a:1'])
+  })
+
+  test('of one not loaded changes nothing', () => {
+    expect(remove(t, msg('c', 1))).toBe(t)
   })
 })

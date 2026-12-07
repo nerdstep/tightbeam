@@ -2,8 +2,10 @@
 //!
 //! The log holds every author's numbered entries: messages, and reactions, edits and
 //! deletes that refer to an earlier message by `(author, seq)`. A reply also refers to
-//! the message it answers. Entries are only ever added, with one exception: a delete
-//! blanks the text of the message it deletes, and of that message's edits.
+//! the message it answers. Entries are only ever added, with two exceptions: a delete
+//! blanks the text of the message it deletes, and of that message's edits; and a message
+//! from before this pairing that's sent again is removed, with its edits and reactions
+//! (`remove`).
 //!
 //! Display order comes from each entry's `hlc`, a hybrid logical clock: the author's wall
 //! clock, pushed past every entry they had stored when they wrote it. So whatever someone
@@ -846,6 +848,34 @@ impl Db {
         Ok(())
     }
 
+    /// Erases a message as if it had never been written: the message, and its author's
+    /// edits, deletes and reactions that refer to it, zeroing the space. Only for one that
+    /// never reached anyone, sent again as a later message (`Core::send_again`), so the
+    /// author's numbering carries on from that one. Replies quoting it show it as not
+    /// stored here; anyone else's entries about it stay, and refer to nothing.
+    pub fn remove(&self, at: &Ref) -> Result<()> {
+        self.0.execute_batch("BEGIN")?;
+        let result = (|| -> Result<()> {
+            self.0.execute(
+                "DELETE FROM search WHERE author = ?1 AND seq = ?2",
+                params![at.author, at.seq as i64],
+            )?;
+            self.0.execute(
+                "DELETE FROM messages
+                 WHERE author = ?1 AND (
+                     (kind = 'message' AND seq = ?2)
+                     OR (kind IN ('edit', 'delete', 'reaction')
+                         AND ref_author = ?1 AND ref_seq = ?2))",
+                params![at.author, at.seq as i64],
+            )?;
+            Ok(())
+        })();
+        self.0.execute_batch(if result.is_ok() { "COMMIT" } else { "ROLLBACK" })?;
+        // Old copies of the pages also sit in the write-ahead log until a checkpoint.
+        self.0.execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")?;
+        result
+    }
+
     /// Entries matching `filter`, the SQL after `FROM messages`.
     fn entries(&self, filter: &str, p: impl rusqlite::Params) -> Result<Vec<Entry>> {
         let mut stmt = self.0.prepare_cached(&format!(
@@ -1121,6 +1151,34 @@ mod tests {
         // The deleted text and its edits are blank in storage, so they sync blank too.
         let stored: Vec<_> = db.since("me", 0).unwrap().into_iter().map(|e| e.text).collect();
         assert_eq!(stored, ["", "me2", "", "", "", "back?"]);
+    }
+
+    #[test]
+    fn remove_erases_a_message_and_what_its_author_said_about_it() {
+        let db = Db::open(Path::new(":memory:")).unwrap();
+        db.insert_many(&[
+            msg("me", 1),
+            msg("me", 2),
+            edit("me", 3, "fixed", ("me", 1)),
+            react("me", 4, "🎉", ("me", 1)),
+            reply("me", 5, ("me", 1)),
+            react("peer", 1, "👍", ("me", 1)),
+            msg("me", 6),
+        ])
+        .unwrap();
+        assert_eq!(db.search("fixed", 10).unwrap().len(), 1);
+
+        db.remove(&Ref { author: "me".into(), seq: 1 }).unwrap();
+        assert_eq!(texts(&db), ["me2", "me5", "me6"]);
+        let seqs: Vec<_> = db.since("me", 0).unwrap().into_iter().map(|e| e.seq).collect();
+        assert_eq!(seqs, [2, 5, 6], "its edit and my reaction go too");
+        assert_eq!(db.since("peer", 0).unwrap().len(), 1, "theirs stays");
+        assert_eq!(db.max_seq("me").unwrap(), 6, "numbering carries on");
+        assert!(db.search("fixed", 10).unwrap().is_empty(), "not found any more");
+
+        // A reply quoting it still loads, as a quote of something not stored here.
+        let quote = db.all().unwrap()[1].reply_to.clone().unwrap();
+        assert_eq!((quote.seq, quote.text, quote.hlc, quote.deleted), (1, None, None, false));
     }
 
     #[test]

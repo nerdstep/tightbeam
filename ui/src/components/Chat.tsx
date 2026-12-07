@@ -25,6 +25,7 @@ import {
   PencilIcon,
   ReplyIcon,
   SearchIcon,
+  SendIcon,
   SmilePlusIcon,
   TimerIcon,
   Trash2Icon,
@@ -55,6 +56,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatDuration, formatUntil } from '@/lib/duration'
 import { namer, peopleKey } from '@/people'
 import { goneText, readingOf, summaryOf } from '@/reading'
+import { type Delivery, maySendAgain, type Receipt, receiptOf, unsentKey } from '@/receipts'
 import {
   addMessage,
   clearHistory,
@@ -63,6 +65,7 @@ import {
   pickFiles,
   reveal,
   run,
+  sendAgain,
   setDeleting,
   setEditing,
   setHint,
@@ -189,24 +192,42 @@ function Header() {
 const dayOf = (m: ChatMessage) => new Date(m.ts).toDateString()
 
 function Transcript() {
-  const { messages, hasOlder, loadingOlder, myId, myName, peerName, people, peerHas, peerSeen } =
-    useSelector(
-      store,
-      (s) => ({
-        messages: s.transcript.messages,
-        hasOlder: s.transcript.hasOlder,
-        loadingOlder: s.loadingOlder,
-        myId: s.status?.me.id ?? '',
-        myName: s.status?.me.name || 'You',
-        peerName: s.status?.peer?.name || 'Them',
-        people: peopleKey(s.status?.people),
-        peerHas: s.status?.peer_has ?? 0,
-        peerSeen: s.status?.peer_seen ?? 0,
-      }),
-      { compare: shallow },
-    )
+  const {
+    messages,
+    hasOlder,
+    loadingOlder,
+    myId,
+    myName,
+    peerName,
+    people,
+    peerHas,
+    peerSeen,
+    sharedAfter,
+    unsent,
+  } = useSelector(
+    store,
+    (s) => ({
+      messages: s.transcript.messages,
+      hasOlder: s.transcript.hasOlder,
+      loadingOlder: s.loadingOlder,
+      myId: s.status?.me.id ?? '',
+      myName: s.status?.me.name || 'You',
+      peerName: s.status?.peer?.name || 'Them',
+      people: peopleKey(s.status?.people),
+      peerHas: s.status?.peer_has ?? 0,
+      peerSeen: s.status?.peer_seen ?? 0,
+      sharedAfter: s.status?.shared_after ?? 0,
+      // A string, so status updates that don't change it leave the rows alone.
+      unsent: unsentKey(s.status?.unsent),
+    }),
+    { compare: shallow },
+  )
   // Stable while nobody's name changes, so the memoized rows stay put.
   const nameOf = useMemo(() => namer(people, myId, peerName), [people, myId, peerName])
+  const delivery = useMemo(
+    () => ({ peerHas, peerSeen, sharedAfter, unsent }),
+    [peerHas, peerSeen, sharedAfter, unsent],
+  )
 
   if (messages.length === 0) {
     return (
@@ -224,18 +245,9 @@ function Transcript() {
       myName={myName}
       peerName={peerName}
       nameOf={nameOf}
-      peerHas={peerHas}
-      peerSeen={peerSeen}
+      delivery={delivery}
     />
   )
-}
-
-/** Where one of my messages has got to. */
-type Receipt = 'waiting' | 'delivered' | 'seen'
-
-function receiptFor(seq: number, peerHas: number, peerSeen: number): Receipt {
-  if (seq <= peerSeen) return 'seen'
-  return seq <= peerHas ? 'delivered' : 'waiting'
 }
 
 /** Rows within this many of the oldest loaded one trigger loading the previous page. */
@@ -260,8 +272,7 @@ function VirtualTranscript({
   myName,
   peerName,
   nameOf,
-  peerHas,
-  peerSeen,
+  delivery,
 }: {
   messages: ChatMessage[]
   hasOlder: boolean
@@ -270,8 +281,7 @@ function VirtualTranscript({
   myName: string
   peerName: string
   nameOf: (author: string) => string
-  peerHas: number
-  peerSeen: number
+  delivery: Delivery
 }) {
   const viewportRef = useRef<HTMLDivElement>(null)
   // Ignore the first renders: before the initial jump to the end, the top rows are
@@ -327,6 +337,7 @@ function VirtualTranscript({
               const m = messages[item.index]
               const prev = messages[item.index - 1]
               const next = messages[item.index + 1]
+              const mine = m.author === myId
               return (
                 <div
                   key={item.key}
@@ -337,7 +348,9 @@ function VirtualTranscript({
                 >
                   <Row
                     message={m}
-                    receipt={m.author === myId ? receiptFor(m.seq, peerHas, peerSeen) : null}
+                    mine={mine}
+                    receipt={mine ? receiptOf(m, delivery) : null}
+                    canSendAgain={mine && maySendAgain(m, delivery.sharedAfter)}
                     myId={myId}
                     myName={myName}
                     peerName={peerName}
@@ -373,7 +386,9 @@ const sameGroup = (a: ChatMessage, b: ChatMessage) =>
  */
 const Row = memo(function Row({
   message,
+  mine,
   receipt,
+  canSendAgain,
   myId,
   myName,
   peerName,
@@ -385,8 +400,12 @@ const Row = memo(function Row({
   onJump,
 }: {
   message: ChatMessage
-  /** Only for my own messages. */
+  /** I wrote it. */
+  mine: boolean
+  /** Only for my own messages, and not all of them. */
   receipt: Receipt | null
+  /** One of mine from before this pairing: the ⋯ menu offers Send again. */
+  canSendAgain: boolean
   myId: string
   myName: string
   /** Whoever I'm paired with now. */
@@ -403,7 +422,6 @@ const Row = memo(function Row({
   onJump: (quote: Quote) => void
 }) {
   const when = new Date(message.ts)
-  const mine = receipt !== null
   const align = mine ? 'end' : 'start'
   const myReaction = message.reactions.find((r) => r.author === myId)?.emoji
   // Who does an action: my name, not "You", so "Alex waves" reads as a sentence.
@@ -411,10 +429,13 @@ const Row = memo(function Row({
   // Picking my current reaction again takes it back.
   const react = (emoji: string) =>
     void run(api.react(refOf(message), emoji === myReaction ? '' : emoji))
-  const footer = groupEnd && (
+  // A message that wasn't sent says so even inside a group, with a way to send it.
+  const notSent = receipt === 'not sent'
+  const footer = (groupEnd || notSent) && (
     <MessageFooter className="text-[11px] font-normal">
       {when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
       {receipt && ` · ${receipt}`}
+      {notSent && <SendAgainButton message={message} />}
     </MessageFooter>
   )
 
@@ -513,6 +534,7 @@ const Row = memo(function Row({
               onReply={() => setReplyingTo(message)}
               onEdit={mine ? () => setEditing(message) : undefined}
               onDelete={mine ? () => setDeleting(message) : undefined}
+              onSendAgain={canSendAgain ? () => void sendAgain(message) : undefined}
             />
           </Bubble>
           {footer}
@@ -521,6 +543,26 @@ const Row = memo(function Row({
     </div>
   )
 })
+
+/** Beside "not sent": sends the message again, as a new one. */
+function SendAgainButton({ message }: { message: ChatMessage }) {
+  const [sending, setSending] = useState(false)
+  return (
+    <Button
+      variant="link"
+      size="xs"
+      className="ms-1.5 h-auto px-0 text-[11px]"
+      disabled={sending}
+      onClick={() => {
+        setSending(true)
+        // Once sent, this row goes; it stays, ready to try again, if it failed.
+        void sendAgain(message).finally(() => setSending(false))
+      }}
+    >
+      Send again
+    </Button>
+  )
+}
 
 /**
  * On a vanishing message: how long it lasts once seen, then a countdown. Ticks only
@@ -640,7 +682,10 @@ function Reactions({
   )
 }
 
-/** React, Reply, and (on my own messages) Edit and Delete, beside the bubble on hover. */
+/**
+ * React, Reply, and (on my own messages) Edit and Delete, beside the bubble on hover. Mine
+ * from before this pairing also offer Send again.
+ */
 function Actions({
   side,
   mine,
@@ -648,6 +693,7 @@ function Actions({
   onReply,
   onEdit,
   onDelete,
+  onSendAgain,
 }: {
   /** Which side of the bubble. */
   side: 'start' | 'end'
@@ -656,6 +702,7 @@ function Actions({
   onReply: () => void
   onEdit?: () => void
   onDelete?: () => void
+  onSendAgain?: () => void
 }) {
   return (
     <div
@@ -691,6 +738,12 @@ function Actions({
               <PencilIcon />
               Edit
             </DropdownMenuItem>
+            {onSendAgain && (
+              <DropdownMenuItem onClick={onSendAgain}>
+                <SendIcon />
+                Send again
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem variant="destructive" onClick={onDelete}>
               <Trash2Icon />
               Delete…

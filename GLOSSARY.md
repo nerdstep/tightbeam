@@ -11,8 +11,12 @@ The one other person's app this one is paired with. Before pairing, the apps nea
 _Avoid_: contact, friend, remote
 
 **Pairing**:
-Two apps agreeing to trust each other's key, after both screens show the same code. Each app pairs with one peer at a time, and a new peer gets only what's written after pairing with them.
+Two apps agreeing to trust each other's key, after both screens show the same code. Each app pairs with one peer at a time, and a new peer gets only what's written after pairing with them, even when it's the same person paired again.
 _Avoid_: linking, connecting
+
+**Not sent**:
+A message of mine that no peer had confirmed when a pairing ended. Pairing again never sends it; **Send again** does, as a new message with its current text and file, and removes the old one from this computer. Any message of mine from before the current pairing can be sent again.
+_Avoid_: failed, undelivered (that's "waiting")
 
 **Session**:
 One connected stretch between two paired peers: from their greetings until the connection drops. A newer session replaces an older one.
