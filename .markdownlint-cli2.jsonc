@@ -5,7 +5,9 @@
     // Prose is one line per paragraph or list item; editors wrap it.
     "MD013": false,
     // Changelog versions all have the same subheadings, if any.
-    "MD024": { "siblings_only": true }
+    "MD024": { "siblings_only": true },
+    // Markdown can't give a picture a width.
+    "MD033": { "allowed_elements": ["img"] }
   },
   // What the CLI lints when run with no arguments. The extension lints open files.
   "globs": ["**/*.md"],
