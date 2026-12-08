@@ -4,6 +4,8 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 
 ## Unreleased
 
+## 0.9.1 (2026-12-07)
+
 - Tightbeam's icon now has the same plain dark background and the same orange as ROCI's and Tycho's icons.
 - In Settings, "Panel on the desktop" is now called "Desktop widget". It does the same thing.
 

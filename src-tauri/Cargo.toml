@@ -1,6 +1,6 @@
 [package]
 name = "tightbeam"
-version = "0.9.0"
+version = "0.9.1"
 description = "Private peer-to-peer chat between two people on the same network"
 edition = "2024"
 license = "MIT"
