@@ -67,5 +67,5 @@ _Avoid_: unsent message, pending message
 ### On the desktop
 
 **Panel**:
-The small card on the desktop, behind all windows, that shows the chat at a glance: the peer's name and whether they're there, "Typing…", how many messages are unread, and a nudge until the window is opened. Never a message's text. Windows only, and off until turned on. The README calls it the desktop widget, the word people know. The code and Settings say panel.
+The small card on the desktop, behind all windows, that shows the chat at a glance: the peer's name and whether they're there, "Typing…", how many messages are unread, and a nudge until the window is opened. Never a message's text. Windows only, and off until turned on. Settings and the README call it the desktop widget, the word people know. The code says panel.
 _Avoid_: overlay, strip

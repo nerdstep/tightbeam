@@ -74,7 +74,7 @@ export function SettingsMenu({ onUnpair }: { onUnpair?: () => void }) {
             checked={prefs.panel}
             onCheckedChange={(on) => update({ panel: on }, api.setPanel(on))}
           >
-            Panel on the desktop
+            Desktop widget
           </DropdownMenuCheckboxItem>
         )}
         <ColorSchemeMenu />
