@@ -33,8 +33,8 @@ use crate::{
     clock::Clock,
     db::{Cursor, Db, Hit, Message, Page},
     entry::{
-        Entry, FileInfo, Kind, MAX_EMOJI_CHARS, MAX_FILE_BYTES, MAX_TEXT_CHARS, Ref, VANISH_SECS,
-        Wire, checked_file, clean,
+        Entry, FileInfo, Kind, MAX_EMOJI_CHARS, MAX_FILE_BYTES, MAX_FILE_BYTES_BEFORE_0_10,
+        MAX_TEXT_CHARS, Ref, TOO_BIG, VANISH_SECS, Wire, checked_file, clean,
     },
     files::{FileStore, Found},
     net::{Accepting, Conn, Discoveries, Discovery, Network, RecvStream, SendStream},
@@ -54,11 +54,16 @@ pub const SEARCH_LIMIT: usize = 100;
 /// An away note is a few words, like "lunch" or "back at 3".
 const MAX_NOTE_CHARS: usize = 100;
 /// What this build can do beyond 0.6, said in `Hello`.
-const FEATURES: &[&str] = &[FILES];
-/// Feature: sends and receives files.
+const FEATURES: &[&str] = &[FILES, FILES_5GB];
+/// Feature: sends and receives files, up to 1 GB on its own.
 const FILES: &str = "files";
-/// How long to wait for the start of a file before trying another.
+/// Feature: takes files up to 5 GB. Added in 0.10.
+const FILES_5GB: &str = "files_5gb";
+/// How long to wait for the start of a file before trying another, besides the time the
+/// sender needs to read it (`file_reply_timeout`).
 const FILE_REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// The slowest disk a sender is expected to check a file on, in bytes a second.
+const SLOWEST_DISK: u64 = 20_000_000;
 /// Transfer progress goes to the UI at most this often.
 const PROGRESS_EVERY: Duration = Duration::from_millis(150);
 /// Settings key for `State::unsent`, as text: `5-7,12-12`.
@@ -583,7 +588,7 @@ impl Core {
         }
         let file = match old.file {
             Some(attached) => {
-                self.peer_takes_files()?;
+                self.peer_takes_file(attached.info.size)?;
                 ensure!(
                     self.file(&attached.info.hash)?.is_some(),
                     "That file isn't on this computer any more, so it can't be sent again."
@@ -606,9 +611,9 @@ impl Core {
     /// Sends a file, with `new.text` as its caption. Blocking: it hashes and stores the
     /// file, so call it off the UI thread.
     pub fn send_file(&self, bytes: &[u8], new: NewFile) -> Result<Message> {
-        self.may_send_file(&new)?;
+        self.may_send_file(&new, bytes.len() as u64)?;
         ensure!(!bytes.is_empty(), "That file is empty.");
-        ensure!(bytes.len() as u64 <= MAX_FILE_BYTES, "Files can be up to 1 GB.");
+        ensure!(bytes.len() as u64 <= MAX_FILE_BYTES, "{TOO_BIG}");
         let hash = blake3::hash(bytes).to_hex().to_string();
         let info = described(new.clone(), hash, bytes.len() as u64)?;
         self.files.put_bytes(&self.db(), &info, bytes)?;
@@ -619,32 +624,41 @@ impl Core {
     /// so changing or moving the original afterwards makes no difference. Blocking: it
     /// hashes and copies the file, so call it off the UI thread.
     pub fn send_file_from(&self, path: &std::path::Path, new: NewFile) -> Result<Message> {
-        self.may_send_file(&new)?;
+        // Before copying, which takes a while for a big file.
+        self.may_send_file(&new, std::fs::metadata(path)?.len())?;
         let copied = self.files.copy_in(path)?;
+        // Again: the file can have grown, or the peer changed, meanwhile.
+        self.may_send_file(&new, copied.size)?;
         let info = described(new.clone(), copied.hash.clone(), copied.size)?;
         self.files.adopt(&self.db(), copied, &info.name)?;
         self.post_file(new, info)
     }
 
-    /// Whether a file can go to the peer now: their build takes files, and a reply is to
-    /// one of us.
-    fn may_send_file(&self, new: &NewFile) -> Result<()> {
+    /// Whether a file of `size` bytes can go to the peer now: their build takes it, and a
+    /// reply is to one of us.
+    fn may_send_file(&self, new: &NewFile, size: u64) -> Result<()> {
         let peer = self.peer_id().context("not paired with anyone yet")?;
-        self.peer_takes_files()?;
+        self.peer_takes_file(size)?;
         if let Some(to) = &new.reply_to {
             ensure!(self.is_ours(to, &peer.to_string()), "can't reply to that");
         }
         Ok(())
     }
 
-    /// Whether the peer's build takes files.
-    fn peer_takes_files(&self) -> Result<()> {
+    /// Whether the peer's build takes a file of `size` bytes.
+    fn peer_takes_file(&self, size: u64) -> Result<()> {
         let st = self.state();
+        let has = |feature: &str| st.peer_features.iter().any(|f| f == feature);
+        let name = title_name(st.peer.as_ref().map(|(_, n)| n.clone()));
         ensure!(
-            st.peer_features.iter().any(|f| f == FILES),
-            "Sending pictures needs {} on Tightbeam 0.7 or later. If they've updated, \
-             try again once you've been connected.",
-            title_name(st.peer.as_ref().map(|(_, n)| n.clone()))
+            has(FILES),
+            "Sending pictures needs {name} on Tightbeam 0.7 or later. If they've updated, \
+             try again once you've been connected."
+        );
+        ensure!(
+            size <= MAX_FILE_BYTES_BEFORE_0_10 || has(FILES_5GB),
+            "Files over 1 GB need {name} on Tightbeam 0.10 or later. If they've updated, \
+             try again once you've been connected."
         );
         Ok(())
     }
@@ -1528,7 +1542,7 @@ impl Core {
         let (mut send, mut recv) = conn.open_bi().await?;
         write_json(&mut send, &FileRequest { hash: file.hash.clone(), from: part.have() }).await?;
         send.finish()?;
-        let reply: FileReply = timeout(FILE_REPLY_TIMEOUT, read_json(&mut recv))
+        let reply: FileReply = timeout(file_reply_timeout(file.size), read_json(&mut recv))
             .await
             .context("no answer to a file request")??;
         if !reply.found {
@@ -1805,6 +1819,12 @@ impl Drop for Progress {
     fn drop(&mut self) {
         self.send(self.size);
     }
+}
+
+/// How long to wait for the start of a file of `size` bytes: the sender reads all of it
+/// first, to check it's unchanged.
+fn file_reply_timeout(size: u64) -> Duration {
+    FILE_REPLY_TIMEOUT + Duration::from_secs(size / SLOWEST_DISK)
 }
 
 /// What a file I'm sending says about itself, checked like one that arrives.

@@ -6,9 +6,6 @@
 
 import { api, type NewFile, type StagedFile } from '@/api'
 
-/** The largest file that can be sent: 1 GB, as in Rust. */
-export const MAX_FILE_BYTES = 1024 ** 3
-
 /** Pasted files pass through the webview's memory, so they're kept smaller. */
 export const MAX_PASTED_BYTES = 100 * 1000 * 1000
 

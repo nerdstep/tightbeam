@@ -4,6 +4,8 @@ Changes people using Tightbeam will notice. Add a line under **Unreleased** as t
 
 ## Unreleased
 
+- Files can now be up to 5 GB each, instead of 1 GB. For files over 1 GB, the other side needs version 0.10 or later.
+
 ## 0.9.1 (2026-12-07)
 
 - Tightbeam's icon now has the same plain dark background and the same orange as ROCI's and Tycho's icons.
