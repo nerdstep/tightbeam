@@ -19,8 +19,12 @@ pub(crate) const MAX_TEXT_CHARS: usize = 4000;
 pub(crate) const MAX_EMOJI_CHARS: usize = 16;
 /// How long a vanishing message can last once seen: 5 seconds to 7 days.
 pub(crate) const VANISH_SECS: RangeInclusive<u64> = 5..=7 * 24 * 60 * 60;
-/// The largest file that can be sent: 1 GB.
-pub(crate) const MAX_FILE_BYTES: u64 = 1 << 30;
+/// The largest file that can be sent: 5 GB.
+pub(crate) const MAX_FILE_BYTES: u64 = 5 << 30;
+/// The largest file builds before 0.10 take. They leave a bigger one off its message.
+pub(crate) const MAX_FILE_BYTES_BEFORE_0_10: u64 = 1 << 30;
+/// Said about a file over `MAX_FILE_BYTES`.
+pub(crate) const TOO_BIG: &str = "Files can be up to 5 GB.";
 const MAX_FILE_NAME_CHARS: usize = 200;
 /// Room for a tiny JPEG preview as a `data:` URL.
 const MAX_PREVIEW_CHARS: usize = 8 * 1024;
@@ -393,6 +397,8 @@ mod tests {
         let bad_hash = FileInfo { hash: "../x".into(), ..good.clone() };
         assert!(checked_file(bad_hash).is_none());
         assert!(checked_file(FileInfo { hash: "0F".repeat(32), ..good.clone() }).is_none());
+        let biggest = checked_file(FileInfo { size: MAX_FILE_BYTES, ..good.clone() });
+        assert_eq!(biggest.unwrap().size, 5 * 1024 * 1024 * 1024);
         assert!(checked_file(FileInfo { size: MAX_FILE_BYTES + 1, ..good.clone() }).is_none());
         assert!(checked_file(FileInfo { size: 0, ..good.clone() }).is_none());
 

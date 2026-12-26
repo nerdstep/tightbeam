@@ -16,7 +16,7 @@ To pair, pick the other person from the list of people nearby. They accept once 
 ## What it does
 
 - **Replies, reactions, edits:** hover a message to reply, react, or, on your own, edit or delete it. Press ↑ in an empty box to edit your last message.
-- **Files and pictures:** use the paperclip, drop files on the window, or paste a screenshot. Files can be up to 1 GB each, and a transfer that breaks off resumes. Pictures show inline. Pictures, PDFs, text and Office documents, audio and video open in their default app. Anything else, such as a program or an archive, can only be shown in its folder.
+- **Files and pictures:** use the paperclip, drop files on the window, or paste a screenshot. Files can be up to 5 GB each (1 GB if the other person has a version before 0.10), and a transfer that breaks off resumes. Pictures show inline. Pictures, PDFs, text and Office documents, audio and video open in their default app. Anything else, such as a program or an archive, can only be shown in its folder.
 - **Search:** Ctrl+F (Cmd+F on macOS) or `/search words`. It matches word prefixes and ignores case and accents.
 - **Presence:** "Typing…", away after 10 minutes idle, and do not disturb, all shown to the other person.
 - **In the background:** closing the window leaves Tightbeam in the tray (the menu bar on macOS), so messages still arrive, with notifications and an unread count. Settings (the gear) toggles notifications, start at login and the theme.

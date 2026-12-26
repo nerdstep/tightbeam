@@ -21,7 +21,7 @@ use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 
 use crate::{
     db::{Db, FileState},
-    entry::{FileInfo, MAX_FILE_BYTES, is_hash},
+    entry::{FileInfo, MAX_FILE_BYTES, TOO_BIG, is_hash},
 };
 
 /// While a file from disk is copied in, before its hash is known.
@@ -64,7 +64,7 @@ impl FileStore {
         let mut source = std::fs::File::open(from)?;
         let size = source.metadata()?.len();
         ensure!(size > 0, "That file is empty.");
-        ensure!(size <= MAX_FILE_BYTES, "Files can be up to 1 GB.");
+        ensure!(size <= MAX_FILE_BYTES, "{TOO_BIG}");
         std::fs::create_dir_all(&self.dir)?;
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let temp = self.dir.join(format!("{}-{n}{ADDING}", std::process::id()));
@@ -78,7 +78,7 @@ impl FileStore {
                 break;
             }
             total += n as u64;
-            ensure!(total <= MAX_FILE_BYTES, "Files can be up to 1 GB.");
+            ensure!(total <= MAX_FILE_BYTES, "{TOO_BIG}");
             hasher.update(&buf[..n]);
             out.write_all(&buf[..n])?;
         }

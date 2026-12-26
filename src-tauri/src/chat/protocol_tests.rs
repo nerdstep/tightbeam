@@ -700,6 +700,30 @@ async fn a_peer_on_0_6_gets_vanishing_messages_but_not_files() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_file_over_1_gb_goes_only_to_a_build_that_takes_it() {
+    let world = World::new();
+    let alice = world.start("alice", "Alice").await;
+    let _old = Played::pair(&world, &alice, hello_from(Some("0.9.1"), &["files"])).await;
+    let big = world.root.join("big.bin");
+    std::fs::File::create(&big).unwrap().set_len(MAX_FILE_BYTES_BEFORE_0_10 + 1).unwrap();
+
+    // It would leave the file off the message without a word, so it's never sent.
+    let refused = alice.send_file_from(&big, picture()).unwrap_err().to_string();
+    assert!(refused.contains("0.10 or later"), "{refused}");
+    assert!(alice.texts().is_empty());
+    assert!(!files_in(&world, "alice").exists(), "refused before copying it");
+    assert!(alice.peer_takes_file(MAX_FILE_BYTES_BEFORE_0_10).is_ok(), "1 GB still goes");
+
+    // Two of this build say they take them.
+    let (bob, carol) = (world.start("bob", "Bob").await, world.start("carol", "Carol").await);
+    world.pair(&bob, &carol).await;
+    until("both said so", || {
+        [&bob, &carol].iter().all(|side| side.peer_takes_file(MAX_FILE_BYTES).is_ok())
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn frames_from_a_newer_build_are_skipped() {
     let world = World::new();
     let alice = world.start("alice", "Alice").await;
@@ -786,6 +810,26 @@ async fn a_transfer_resumes_where_it_broke_off() {
     until("alice has it", || file_state(&alice, &at) == Some(FileState::Done)).await;
     let (path, _) = alice.file(&info.hash).unwrap().unwrap();
     assert_eq!(std::fs::read(path).unwrap(), bytes);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_big_file_gets_time_to_be_checked_before_it_starts() {
+    let world = World::new();
+    let alice = world.start("alice", "Alice").await;
+    let features = ["files", "files_5gb"];
+    let mut sender = Played::pair(&world, &alice, hello_from(Some("0.10.0"), &features)).await;
+    let info = FileInfo { size: MAX_FILE_BYTES, ..info_for(b"stands in for 5 GB") };
+    let me = sender.id.clone();
+    sender.write(with_file(&me, 1, info)).await;
+    let (mut send, mut recv) = sender.conn.accept_bi().await.unwrap();
+    let _: FileRequest = read_json(&mut recv).await.unwrap();
+
+    // The sender's slow disk takes minutes to read it. Alice still hears the answer.
+    tokio::time::sleep(Duration::from_secs(240)).await;
+    write_json(&mut send, &FileReply { found: false }).await.unwrap();
+    send.finish().unwrap();
+    let at = sender.at(1);
+    until("alice got the answer", || file_state(&alice, &at) == Some(FileState::Gone)).await;
 }
 
 #[tokio::test(start_paused = true)]

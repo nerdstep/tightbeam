@@ -19,7 +19,7 @@ use std::{
 use chat::{ConnectionInfo, Core, Emit, Event, NewFile, Status};
 use db::{Cursor, Hit, Message, Page};
 use desktop::{Desktop, MAIN_WINDOW};
-use entry::{MAX_FILE_BYTES, Ref};
+use entry::{MAX_FILE_BYTES, Ref, TOO_BIG};
 use medina::login::{self, MINIMIZED_ARG};
 use serde::Serialize;
 use tauri::{
@@ -166,7 +166,7 @@ impl Staging {
                 }
                 Ok(m) if m.len() == 0 => refused.push(format!("{name} is empty.")),
                 Ok(m) if m.len() > MAX_FILE_BYTES => {
-                    refused.push(format!("{name} is too big. Files can be up to 1 GB."))
+                    refused.push(format!("{name} is too big. {TOO_BIG}"))
                 }
                 Ok(m) => {
                     st.next += 1;
@@ -251,6 +251,10 @@ async fn staged_picture(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// The biggest file the webview may load. Pictures sent as pictures are smaller: up to
+/// 50 MB from disk, or 100 MB pasted.
+const MAX_SHOWN: u64 = 100 * 1024 * 1024;
+
 fn uncached(status: StatusCode, mime: &str, body: Vec<u8>) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)
@@ -317,7 +321,8 @@ const MISSING: &str =
 
 /// `tbfile://localhost/<hash>` (`http://tbfile.localhost/<hash>` on Windows): a stored
 /// file, for the webview to show. Only files still attached to a message, and never
-/// cached, so a deleted picture doesn't linger in the webview's cache.
+/// cached, so a deleted picture doesn't linger in the webview's cache. One over
+/// `MAX_SHOWN` isn't read into memory; the UI shows it as a plain file.
 fn file_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
     let respond = uncached;
     let hash = path.trim_start_matches('/');
@@ -325,6 +330,9 @@ fn file_response(app: &tauri::AppHandle, path: &str) -> Response<Vec<u8>> {
     let Some((file, mime)) = found else {
         return respond(StatusCode::NOT_FOUND, "text/plain", Vec::new());
     };
+    if std::fs::metadata(&file).is_ok_and(|m| m.len() > MAX_SHOWN) {
+        return respond(StatusCode::PAYLOAD_TOO_LARGE, "text/plain", Vec::new());
+    }
     let mime = if files::may_show(&mime) { mime } else { "application/octet-stream".into() };
     match std::fs::read(file) {
         Ok(bytes) => respond(StatusCode::OK, &mime, bytes),
