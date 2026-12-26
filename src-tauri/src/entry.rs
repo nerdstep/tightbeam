@@ -206,6 +206,25 @@ impl Wire {
     }
 }
 
+/// A file attached to a message, as its sender describes it. Synced with the message;
+/// the bytes follow separately.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FileInfo {
+    /// BLAKE3 of the contents: 64 lowercase hex digits.
+    pub hash: String,
+    pub name: String,
+    pub size: u64,
+    pub mime: String,
+    /// Set for an image the sender's app could display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u32>,
+    /// A tiny copy of the image as a `data:` URL, shown until the file arrives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
+}
+
 /// Text without surrounding space, cut to `max_chars` characters.
 pub(crate) fn clean(s: &str, max_chars: usize) -> String {
     s.trim().chars().take(max_chars).collect()
@@ -414,23 +433,4 @@ mod tests {
         let script = Some("data:image/jpeg;base64,<script>".into());
         assert!(checked_file(FileInfo { preview: script, ..good }).unwrap().preview.is_none());
     }
-}
-
-/// A file attached to a message, as its sender describes it. Synced with the message;
-/// the bytes follow separately.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct FileInfo {
-    /// BLAKE3 of the contents: 64 lowercase hex digits.
-    pub hash: String,
-    pub name: String,
-    pub size: u64,
-    pub mime: String,
-    /// Set for an image the sender's app could display.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub width: Option<u32>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub height: Option<u32>,
-    /// A tiny copy of the image as a `data:` URL, shown until the file arrives.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub preview: Option<String>,
 }
