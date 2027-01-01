@@ -31,9 +31,9 @@
     "@types/react-dom": "^19.3.0",
     "markdownlint-cli2": "0.24.2",
     "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "oxlint": "^1.100.0",
     "tailwindcss": "^4.3.5",
-    "tsrs": "7.1.0-beta.tsrs6",
+    "tsrs": "7.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }
